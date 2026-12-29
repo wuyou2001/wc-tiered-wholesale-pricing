@@ -1,0 +1,112 @@
+.wctwp-settings-wrap .wctwp-card {
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    padding: 16px 22px;
+    margin: 16px 0;
+    max-width: 920px;
+}
+
+.wctwp-settings-wrap .wctwp-card h2 {
+    margin-top: 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f0f0f1;
+    font-size: 15px;
+}
+
+.wctwp-checkbox-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.wctwp-editor-section {
+    padding: 14px 16px 18px;
+    border-top: 1px solid #eee;
+}
+
+.wctwp-editor-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.wctwp-toolbar-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.wctwp-tiers-table input[type="number"],
+.wctwp-tiers-table input[type="text"] {
+    width: 100%;
+    max-width: 180px;
+}
+
+.wctwp-admin-preview-box {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #fafafa;
+    border: 1px dashed #dcdcde;
+    border-radius: 6px;
+}
+
+.wctwp-preview-caption {
+    display: block;
+    font-size: 12px;
+    color: #646970;
+    margin-bottom: 8px;
+}
+
+.wctwp-admin-live-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-end;
+}
+
+.wctwp-admin-preview-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 82px;
+}
+
+.wctwp-admin-preview-price {
+    color: #ff5000;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.wctwp-admin-preview-price .sym {
+    font-size: 13px;
+}
+
+.wctwp-admin-preview-price .int {
+    font-size: 22px;
+}
+
+.wctwp-admin-preview-price .dec {
+    font-size: 14px;
+}
+
+.wctwp-admin-preview-label {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #666;
+}
+
+.wctwp-variation-box {
+    border-top: 1px solid #eee;
+    padding-top: 10px;
+    margin-top: 8px;
+}
+
+.wctwp-var-table-wrap {
+    clear: both;
+    padding: 6px 0 12px;
+}
+
+.wctwp-var-table-wrap .wctwp-add-var-tier {
+    margin-top: 8px;
+}

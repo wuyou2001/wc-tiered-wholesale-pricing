@@ -1,0 +1,164 @@
+/* Scoped solely to .wctwp-tier-bar so theme styles remain untouched */
+.wctwp-tier-bar {
+    --wctwp-accent: #ff5000;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 10px 0 14px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.wctwp-tier-bar *,
+.wctwp-tier-bar *::before,
+.wctwp-tier-bar *::after {
+    box-sizing: border-box;
+}
+
+.wctwp-tiers-grid {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 2px 0;
+}
+
+.wctwp-tiers-grid::-webkit-scrollbar {
+    display: none;
+}
+
+.wctwp-tier-item {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 1 1 0;
+    min-width: 88px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 6px 8px;
+    margin: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    box-shadow: none;
+    line-height: 1.25;
+}
+
+.wctwp-tier-item:hover {
+    background-color: rgba(255, 80, 0, 0.04);
+    background-color: color-mix(in srgb, var(--wctwp-accent) 4%, transparent);
+}
+
+.wctwp-tier-item.is-active {
+    background-color: rgba(255, 80, 0, 0.06);
+    background-color: color-mix(in srgb, var(--wctwp-accent) 7%, transparent);
+    border-color: rgba(255, 80, 0, 0.28);
+    border-color: color-mix(in srgb, var(--wctwp-accent) 30%, transparent);
+}
+
+.wctwp-tier-item:focus-visible {
+    outline: 2px solid var(--wctwp-accent);
+    outline-offset: 1px;
+}
+
+.wctwp-tier-price {
+    color: var(--wctwp-accent);
+    font-weight: 700;
+    line-height: 1.08;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.wctwp-price-sym {
+    font-size: 14px;
+    font-weight: 700;
+    margin-right: 1px;
+}
+
+.wctwp-price-int {
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.wctwp-price-dec {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.wctwp-tier-range {
+    margin-top: 4px;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: #555960;
+    white-space: nowrap;
+}
+
+.wctwp-tier-item.is-active .wctwp-tier-range {
+    color: #22252a;
+    font-weight: 500;
+}
+
+.wctwp-live-hint {
+    margin-top: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    color: #666a73;
+    background: #f7f8fa;
+    border-radius: 4px;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.wctwp-live-hint:empty {
+    display: none;
+}
+
+.wctwp-hint-strong {
+    color: var(--wctwp-accent);
+    font-weight: 600;
+}
+
+.wctwp-hint-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    font-size: 11px;
+    border-radius: 3px;
+    color: var(--wctwp-accent);
+    background: rgba(255, 80, 0, 0.08);
+    background: color-mix(in srgb, var(--wctwp-accent) 10%, transparent);
+}
+
+@media (max-width: 600px) {
+    .wctwp-tiers-grid {
+        gap: 8px;
+    }
+
+    .wctwp-tier-item {
+        min-width: 80px;
+        padding: 5px 6px;
+    }
+
+    .wctwp-price-sym {
+        font-size: 13px;
+    }
+
+    .wctwp-price-int {
+        font-size: 22px;
+    }
+
+    .wctwp-price-dec {
+        font-size: 14px;
+    }
+
+    .wctwp-tier-range {
+        font-size: 12px;
+    }
+}

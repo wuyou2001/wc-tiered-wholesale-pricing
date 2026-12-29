@@ -1,0 +1,217 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: WooCommerce Tiered Wholesale Pricing 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/wuyou2001/wc-tiered-wholesale-pricing\n"
+"POT-Creation-Date: 2026-12-29 16:45+0800\n"
+"PO-Revision-Date: 2026-12-29 16:45+0800\n"
+"Last-Translator: Wwnine\n"
+"Language-Team: Chinese (Simplified)\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "WooCommerce Tiered Wholesale Pricing requires WooCommerce to be installed and active."
+msgstr "「WooCommerce 区间阶梯定价」需要先安装并启用 WooCommerce 插件。"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Tiered Pricing"
+msgstr "区间阶梯定价"
+
+msgid "Tiered Wholesale Pricing Settings"
+msgstr "WooCommerce 区间阶梯定价设置"
+
+msgid "Configure default tiered calculation rules, display placement, and module styling. All theme layouts remain untouched."
+msgstr "配置默认的阶梯计价规则、展示挂载位置与模块样式。本插件仅负责阶梯价模块，不更改主题原有 UI 布局。"
+
+msgid "Calculation & Cart Rules"
+msgstr "计价与购物车规则"
+
+msgid "Variable Product Mode"
+msgstr "可变商品计算方式"
+
+msgid "Mix & Match — Combine quantities across all variations of the same product (Recommended)"
+msgstr "同款混批累计 — 合并计算同一商品下所有变体/款式的总件数（推荐）"
+
+msgid "Per Variation — Calculate each SKU quantity independently"
+msgstr "单 SKU 独立计算 — 按单个变体规格的各自数量匹配阶梯"
+
+msgid "Can also be overridden individually on each variable product edit page."
+msgstr "也可在单个可变商品的编辑页中单独覆盖此设置。"
+
+msgid "Enforce MOQ"
+msgstr "强制起批量校验"
+
+msgid "Require cart/add-to-cart quantity to meet at least the first tier minimum"
+msgstr "加购及更新购物车数量时，必须达到第一档最低起批量"
+
+msgid "Shop / Loop Price Format"
+msgstr "商品列表页价格展示"
+
+msgid "Price Range (e.g. ¥59.9 - ¥64.9)"
+msgstr "区间价（例如：¥59.9 - ¥64.9）"
+
+msgid "Lowest Tier From (e.g. From ¥59.9)"
+msgstr "最低起售价（例如：¥59.9 起）"
+
+msgid "Keep WooCommerce Default"
+msgstr "保持 WooCommerce 默认展示"
+
+msgid "Module Display & Typography"
+msgstr "模块位置与排版样式"
+
+msgid "Single Product Position"
+msgstr "商品详情页插入位置"
+
+msgid "After Product Price (Recommended)"
+msgstr "商品原价格下方（推荐）"
+
+msgid "Before Add-to-Cart Form"
+msgstr "加入购物车表单上方"
+
+msgid "Before Add-to-Cart Button"
+msgstr "加入购物车按钮上方"
+
+msgid "Shortcode Only ([wc_tiered_pricing])"
+msgstr "仅通过短代码调用（[wc_tiered_pricing]）"
+
+msgid "Highlight Price Color"
+msgstr "阶梯价格高亮色"
+
+msgid "Quantity Unit Label"
+msgstr "默认数量单位"
+
+msgid "Leave blank to auto-detect from site language (currently: %s)."
+msgstr "留空则根据当前站点语言自动识别（当前自动识别为：%s）。"
+
+msgid "Price Formatting & Hints"
+msgstr "价格格式化与提示"
+
+msgid "Trim trailing decimal zeros in tier bar (e.g. 64.90 → 64.9)"
+msgstr "阶梯栏精简末尾小数零（如 64.90 → 64.9）"
+
+msgid "Show live matched unit price & subtotal hint below the tier bar"
+msgstr "在阶梯栏下方显示实时匹配单价与预计小计"
+
+msgid "Hide theme default single product price when tiers are active"
+msgstr "启用阶梯价的商品隐藏主题默认单价"
+
+msgid "Remove"
+msgstr "删除"
+
+msgid "Auto"
+msgstr "自动"
+
+msgid "Add tiers below to preview the 1688-style pricing bar."
+msgstr "在下方添加区间档位即可实时预览效果。"
+
+msgid "% OFF"
+msgstr "% 折扣"
+
+msgid "Mix & Match (Combine Variations)"
+msgstr "同款混批累计总件数"
+
+msgid "Per Variation (Independent SKU)"
+msgstr "单 SKU 独立计算"
+
+msgid "Enable Tiered Pricing"
+msgstr "启用区间阶梯定价"
+
+msgid "Display horizontal wholesale price tiers and calculate cart prices by quantity."
+msgstr "在前台展示横向阶梯批发价，并在购物车按数量自动匹配对应档位单价。"
+
+msgid "Tier Value Type"
+msgstr "阶梯价格类型"
+
+msgid "Fixed Unit Price"
+msgstr "固定单价"
+
+msgid "Percentage Discount (%)"
+msgstr "百分比折扣（减免 %）"
+
+msgid "Variable Quantity Mode"
+msgstr "可变商品数量口径"
+
+msgid "Follow Global (%s)"
+msgstr "跟随全局设置（%s）"
+
+msgid "Mix & Match (Combine quantities across variations)"
+msgstr "同款混批累计（合并该商品下所有规格数量）"
+
+msgid "Per Variation (Independent SKU quantity)"
+msgstr "单 SKU 独立计算（按单个规格数量计算）"
+
+msgid "Unit Label (Optional)"
+msgstr "数量单位（选填）"
+
+msgid "Leave empty to use global/locale default."
+msgstr "留空则自动使用全局/站点语言默认单位。"
+
+msgid "Pricing Tiers"
+msgstr "阶梯价格档位"
+
+msgid "Apply 3-Tier Preset"
+msgstr "套用 3 档批发模板"
+
+msgid "+ Add Tier"
+msgstr "+ 添加档位"
+
+msgid "Min Qty"
+msgstr "起订量"
+
+msgid "Max Qty (Blank = ∞)"
+msgstr "上限数量（留空为无限）"
+
+msgid "Unit Price / Discount %"
+msgstr "单价 / 折扣百分比"
+
+msgid "Custom Range Label (Optional)"
+msgstr "自定义区间文案（选填）"
+
+msgid "Action"
+msgstr "操作"
+
+msgid "Live Bar Preview:"
+msgstr "前台效果实时预览："
+
+msgid "Override parent tiered pricing for this variation"
+msgstr "为此规格单独覆盖主商品阶梯价"
+
+msgid "Max Qty"
+msgstr "上限"
+
+msgid "Value"
+msgstr "数值"
+
+msgid "Custom Label"
+msgstr "自定义文案"
+
+msgid "+ Add Variation Tier"
+msgstr "+ 添加规格档位"
+
+msgid "Unit price"
+msgstr "当前单价"
+
+msgid "Est. subtotal"
+msgstr "预计小计"
+
+msgid "incl. %d in cart"
+msgstr "含购物车内 %d 件"
+
+msgid "Mix & Match"
+msgstr "同款混批"
+
+msgid "From"
+msgstr "起"
+
+msgid "起"
+msgstr "起"
+
+msgid "Minimum order quantity for \"%1$s\" is %2$d %3$s."
+msgstr "「%1$s」最低起批量为 %2$d %3$s。"
+
+msgid "pcs"
+msgstr "件"

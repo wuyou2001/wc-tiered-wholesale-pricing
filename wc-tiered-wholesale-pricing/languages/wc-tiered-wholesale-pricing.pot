@@ -1,0 +1,216 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: WooCommerce Tiered Wholesale Pricing 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/wuyou2001/wc-tiered-wholesale-pricing\n"
+"POT-Creation-Date: 2026-12-29 16:45+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: wc-tiered-wholesale-pricing\n"
+
+msgid "WooCommerce Tiered Wholesale Pricing requires WooCommerce to be installed and active."
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Tiered Pricing"
+msgstr ""
+
+msgid "Tiered Wholesale Pricing Settings"
+msgstr ""
+
+msgid "Configure default tiered calculation rules, display placement, and module styling. All theme layouts remain untouched."
+msgstr ""
+
+msgid "Calculation & Cart Rules"
+msgstr ""
+
+msgid "Variable Product Mode"
+msgstr ""
+
+msgid "Mix & Match — Combine quantities across all variations of the same product (Recommended)"
+msgstr ""
+
+msgid "Per Variation — Calculate each SKU quantity independently"
+msgstr ""
+
+msgid "Can also be overridden individually on each variable product edit page."
+msgstr ""
+
+msgid "Enforce MOQ"
+msgstr ""
+
+msgid "Require cart/add-to-cart quantity to meet at least the first tier minimum"
+msgstr ""
+
+msgid "Shop / Loop Price Format"
+msgstr ""
+
+msgid "Price Range (e.g. ¥59.9 - ¥64.9)"
+msgstr ""
+
+msgid "Lowest Tier From (e.g. From ¥59.9)"
+msgstr ""
+
+msgid "Keep WooCommerce Default"
+msgstr ""
+
+msgid "Module Display & Typography"
+msgstr ""
+
+msgid "Single Product Position"
+msgstr ""
+
+msgid "After Product Price (Recommended)"
+msgstr ""
+
+msgid "Before Add-to-Cart Form"
+msgstr ""
+
+msgid "Before Add-to-Cart Button"
+msgstr ""
+
+msgid "Shortcode Only ([wc_tiered_pricing])"
+msgstr ""
+
+msgid "Highlight Price Color"
+msgstr ""
+
+msgid "Quantity Unit Label"
+msgstr ""
+
+msgid "Leave blank to auto-detect from site language (currently: %s)."
+msgstr ""
+
+msgid "Price Formatting & Hints"
+msgstr ""
+
+msgid "Trim trailing decimal zeros in tier bar (e.g. 64.90 → 64.9)"
+msgstr ""
+
+msgid "Show live matched unit price & subtotal hint below the tier bar"
+msgstr ""
+
+msgid "Hide theme default single product price when tiers are active"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Auto"
+msgstr ""
+
+msgid "Add tiers below to preview the 1688-style pricing bar."
+msgstr ""
+
+msgid "% OFF"
+msgstr ""
+
+msgid "Mix & Match (Combine Variations)"
+msgstr ""
+
+msgid "Per Variation (Independent SKU)"
+msgstr ""
+
+msgid "Enable Tiered Pricing"
+msgstr ""
+
+msgid "Display horizontal wholesale price tiers and calculate cart prices by quantity."
+msgstr ""
+
+msgid "Tier Value Type"
+msgstr ""
+
+msgid "Fixed Unit Price"
+msgstr ""
+
+msgid "Percentage Discount (%)"
+msgstr ""
+
+msgid "Variable Quantity Mode"
+msgstr ""
+
+msgid "Follow Global (%s)"
+msgstr ""
+
+msgid "Mix & Match (Combine quantities across variations)"
+msgstr ""
+
+msgid "Per Variation (Independent SKU quantity)"
+msgstr ""
+
+msgid "Unit Label (Optional)"
+msgstr ""
+
+msgid "Leave empty to use global/locale default."
+msgstr ""
+
+msgid "Pricing Tiers"
+msgstr ""
+
+msgid "Apply 3-Tier Preset"
+msgstr ""
+
+msgid "+ Add Tier"
+msgstr ""
+
+msgid "Min Qty"
+msgstr ""
+
+msgid "Max Qty (Blank = ∞)"
+msgstr ""
+
+msgid "Unit Price / Discount %"
+msgstr ""
+
+msgid "Custom Range Label (Optional)"
+msgstr ""
+
+msgid "Action"
+msgstr ""
+
+msgid "Live Bar Preview:"
+msgstr ""
+
+msgid "Override parent tiered pricing for this variation"
+msgstr ""
+
+msgid "Max Qty"
+msgstr ""
+
+msgid "Value"
+msgstr ""
+
+msgid "Custom Label"
+msgstr ""
+
+msgid "+ Add Variation Tier"
+msgstr ""
+
+msgid "Unit price"
+msgstr ""
+
+msgid "Est. subtotal"
+msgstr ""
+
+msgid "incl. %d in cart"
+msgstr ""
+
+msgid "Mix & Match"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "起"
+msgstr ""
+
+msgid "Minimum order quantity for \"%1$s\" is %2$d %3$s."
+msgstr ""
+
+msgid "pcs"
+msgstr ""
