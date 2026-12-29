@@ -1,13 +1,73 @@
-# WooCommerce Tiered Wholesale Pricing
+# WooCommerce Tiered Wholesale Pricing（WooCommerce 区间阶梯定价插件）
 
-1688-style horizontal tiered wholesale pricing plugin for WooCommerce.
+专为 WooCommerce B2B / 批发独立站打造的 **1688 风格横向区间阶梯定价插件**。在不更改现有主题 UI 布局的前提下，仅负责自身的阶梯价功能模块，支持同款混批累计、单 SKU 独立计算切换、起批量（MOQ）保护与站点语言自动适配。
 
-## Features
+---
 
-- **1688-Style Horizontal Tier Bar**: Displays large integer + smaller currency/decimal typography and quantity ranges (`1件起批`, `1000-9999件`, `≥10000件` in Chinese sites, or `1+ pcs`, `1000-9999 pcs`, `≥10000 pcs` in English sites).
-- **Zero Theme UI Intrusion**: Renders only its own scoped `.wctwp-tier-bar` component without altering surrounding theme layout.
-- **Mix & Match or Per-SKU Mode**: Defaults to combining quantities across all variations of the same variable product (`Mix & Match`), with a global and per-product switch for `Per Variation` independent calculation.
-- **MOQ Protection**: Enforces minimum order quantity on add-to-cart and cart updates.
-- **Automatic Locale Adaptation**: Automatically adapts default unit labels (`件` vs `pcs`) and full UI translations (`zh_CN`, `zh_TW`, `en_US`) to the WordPress site language.
-- **Shortcode Support**: `[wc_tiered_pricing]` (or `[wc_tiered_pricing id="123"]`).
-- **WooCommerce HPOS & Blocks Ready**: Declares `custom_order_tables` and `cart_checkout_blocks` compatibility.
+## ✨ 核心功能与亮点
+
+### 1. 1688 风格横向阶梯价展示模块（零主题 UI 侵入）
+- **纯模块化注入**：所有样式严格作用域隔离在 `.wctwp-tier-bar` 内，不修改主题原有的商品图库、规格选择器、店铺指标或按钮结构。
+- **高转化价格排版**：采用「小号货币符号 + 加粗大号整数 + 缩小小数角标」层级排版（如 `¥64.9` / `1件起批`、`¥62.9` / `1000-9999件`、`¥59.9` / `≥10000件`），并支持精简末尾小数零（如 `64.90 → 64.9`）。
+- **交互式实时联动**：
+  - 点击任意阶梯卡片，自动将数量框填充为该档位最低起订量；
+  - 输入或调整购买数量时，实时高亮当前命中的价格档位，并在下方显示实时单价与预计小计；
+  - 支持在后台配置挂载位置（商品原价下方 / 加购表单上方 / 加购按钮上方 / 仅短代码 `[wc_tiered_pricing]`）。
+
+### 2. 可变商品计价：同款混批默认 + 单 SKU 切换开关
+- **同款混批累计（默认开启）**：同一可变商品下不同颜色、尺码或款式加入购物车后，按主商品 ID 合并总件数来匹配更高优惠阶梯（例如黑色 500 件 + 蓝色 500 件 = 1,000 件，自动享受 `1000-9999件` 批发价）。
+- **单 SKU 独立计算开关**：可在 **WooCommerce → 区间阶梯定价** 全局切换为「单 SKU 独立计算」，也可在单个商品编辑页中针对特定商品单独覆盖计算方式，或为单个变体单独设置覆盖阶梯。
+
+### 3. 完整计价模式与起批量（MOQ）保护
+- **双定价模式**：支持 **固定单价** 与 **百分比折扣（%）** 两种阶梯配置方式。
+- **双重 MOQ 校验**：第一档起订量大于 1 时，前端数量输入框自动注入最小值限制，后端在加入购物车与更新购物车数量时执行严格拦截提示（混批模式下自动按同款总件数计算是否达标）。
+- **列表页价格联动**：支持在商店/分类列表页显示阶梯区间价（如 `¥59.9 - ¥64.9`）、最低起售价（如 `¥59.9 起` / `From $59.90`）或保持 WooCommerce 默认展示。
+
+### 4. 根据站点语言自动适配
+- **智能单位与区间文案**：自动检测 WordPress 站点语言（`zh_*` 环境下默认使用 `件` 及 `1件起批`、`1000-9999件`、`≥10000件`；英文等环境下默认使用 `pcs` 及 `1+ pcs`、`1000-9999 pcs`、`≥10000 pcs`），亦支持全局或单商品自定义单位词与自定义区间标签。
+- **内置多语言包**：完整提供英文原文及简体中文（`zh_CN`）、繁体中文（`zh_TW`）`.po/.mo` 翻译文件与 `.pot` 模板。
+
+---
+
+## 🚀 快速安装与使用
+
+### 安装插件
+1. 从 [Releases](https://github.com/wuyou2001/wc-tiered-wholesale-pricing/releases) 或仓库根目录下载最新 `wc-tiered-wholesale-pricing.zip`。
+2. 登录 WordPress 后台，进入 **插件 → 安装插件 → 上传插件**，上传压缩包并启用。
+
+### 全局设置
+进入 **WooCommerce → 区间阶梯定价（Tiered Pricing）**：
+- **可变商品计算方式**：选择「同款混批累计」或「单 SKU 独立计算」。
+- **强制起批量校验**：控制加购及修改购物车数量时是否强制满足第一档最低起批量。
+- **商品列表页价格展示**：选择区间价、最低起售价或保持默认。
+- **模块位置与样式**：设置插入钩子位置、高亮主色（默认 `#FF5000`）、单位词、是否精简末尾小数零及是否隐藏主题默认单价。
+
+### 单商品配置
+1. 编辑任意简单商品（Simple）或可变商品（Variable）。
+2. 在「商品数据（Product data）」面板切换至 **区间阶梯定价（Tiered Pricing）** 标签页，勾选 **启用区间阶梯定价**。
+3. 使用表格添加档位或点击 **套用 3 档批发模板**，实时在下方预览横向阶梯条效果并保存商品。
+4. （可选）展开可变商品的单个变体，可勾选「为此规格单独覆盖主商品阶梯价」设置独立规则。
+
+### 短代码调用
+如需在 Elementor、Bricks 或自定义模板中自由放置阶梯条，可使用短代码：
+```text
+[wc_tiered_pricing]
+[wc_tiered_pricing id="123"]
+```
+
+---
+
+## 🛠️ 开发者扩展与技术规格
+
+- **运行环境要求**：PHP 8.1+、WordPress 6.0+、WooCommerce 7.0+
+- **架构与兼容性**：
+  - 声明兼容 WooCommerce **HPOS（高性能订单存储）** 与 **Cart / Checkout Blocks**；
+  - 遵循 `declare(strict_types=1);` 严格类型与 PSR-4 自动加载规范；
+  - 价格输出自动适配 WooCommerce 税费显示设置及货币符号/位置规范，并兼容多币种过滤钩子。
+- **价格扩展过滤器**：
+  ```php
+  add_filter('wc_tiered_wholesale_pricing_tier_price', function (float $unitPrice, \WC_Product $product, $tier): float {
+      return $unitPrice;
+  }, 10, 3);
+  ```
+- **内置后台自动更新**：静默集成 GitHub 自动更新器，仓库发布新版本 Tag 后，WordPress 后台插件列表将自动收到更新提示并支持一键在线升级。
