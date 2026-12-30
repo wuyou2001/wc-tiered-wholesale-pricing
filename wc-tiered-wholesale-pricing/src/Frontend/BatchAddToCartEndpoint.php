@@ -12,7 +12,8 @@ use WcTieredWholesalePricing\Support\SettingsRepository;
 defined('ABSPATH') || exit;
 
 /**
- * Handles AJAX batch add-to-cart requests from the multi-variation bulk matrix.
+ * Handles AJAX batch add-to-cart requests from the bulk quantity matrix
+ * for both Variable products and Simple products (with or without attributes).
  */
 final class BatchAddToCartEndpoint
 {
@@ -54,12 +55,33 @@ final class BatchAddToCartEndpoint
         }
 
         $parentProduct = wc_get_product($productId);
-        if (!$parentProduct instanceof \WC_Product_Variable) {
+        if (!$parentProduct instanceof \WC_Product) {
             wp_send_json_error([
-                'message' => __('Variable product not found.', LocaleHelper::TEXT_DOMAIN),
+                'message' => __('Product not found.', LocaleHelper::TEXT_DOMAIN),
             ], 404);
         }
 
+        if ($parentProduct instanceof \WC_Product_Variable) {
+            $this->handleVariableBatch($parentProduct, $decoded);
+            return;
+        }
+
+        if ($parentProduct->is_type('simple')) {
+            $this->handleSimpleBatch($parentProduct, $decoded);
+            return;
+        }
+
+        wp_send_json_error([
+            'message' => __('Unsupported product type for bulk matrix.', LocaleHelper::TEXT_DOMAIN),
+        ], 400);
+    }
+
+    /**
+     * @param array<int|string, mixed> $decoded
+     */
+    private function handleVariableBatch(\WC_Product_Variable $parentProduct, array $decoded): void
+    {
+        $productId = $parentProduct->get_id();
         $items = [];
         $batchTotalQty = 0;
 
@@ -110,6 +132,7 @@ final class BatchAddToCartEndpoint
                 'variation_id' => $varId,
                 'qty' => $qty,
                 'attributes' => $attrs,
+                'cart_item_data' => [],
             ];
             $batchTotalQty += $qty;
         }
@@ -120,46 +143,143 @@ final class BatchAddToCartEndpoint
             ], 400);
         }
 
-        // Batch-level MOQ check before adding line items.
-        if ($this->settings->isMoqEnforced()) {
-            $calcMode = $this->provider->getVariableCalcMode($parentProduct);
-            $parentTiers = $this->provider->getTiersForProduct($parentProduct);
-            $parentMoq = $parentTiers->getMinOrderQuantity();
-            $unitLabel = $this->provider->getUnitLabel($parentProduct);
+        $this->enforceBatchMoq($parentProduct, $items, $batchTotalQty);
+        $this->commitBatchToCart($productId, $items, $batchTotalQty);
+    }
 
-            if ($calcMode === VariableCalcMode::COMBINED && $parentMoq > 1) {
-                $existingParentQty = $this->getCartParentQty($productId);
-                if (($existingParentQty + $batchTotalQty) < $parentMoq) {
-                    wp_send_json_error([
-                        'message' => sprintf(
-                            __('Minimum order quantity for "%1$s" is %2$d %3$s.', LocaleHelper::TEXT_DOMAIN),
-                            $parentProduct->get_name(),
-                            $parentMoq,
-                            $unitLabel,
-                        ),
-                    ], 400);
+    /**
+     * @param array<int|string, mixed> $decoded
+     */
+    private function handleSimpleBatch(\WC_Product $product, array $decoded): void
+    {
+        $productId = $product->get_id();
+        if (!$product->is_purchasable() || !$product->is_in_stock()) {
+            wp_send_json_error([
+                'message' => sprintf(
+                    __('"%s" is currently out of stock.', LocaleHelper::TEXT_DOMAIN),
+                    $product->get_name(),
+                ),
+            ], 400);
+        }
+
+        $items = [];
+        $batchTotalQty = 0;
+
+        foreach ($decoded as $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $qty = isset($entry['qty']) ? (int) $entry['qty'] : 0;
+            if ($qty <= 0) {
+                continue;
+            }
+
+            $cartItemData = [];
+            if (!empty($entry['display_attributes']) && is_array($entry['display_attributes'])) {
+                $cleanOptions = [];
+                foreach ($entry['display_attributes'] as $label => $val) {
+                    $l = sanitize_text_field((string) $label);
+                    $v = sanitize_text_field((string) $val);
+                    if ($l !== '' && $v !== '') {
+                        $cleanOptions[$l] = $v;
+                    }
                 }
-            } elseif ($calcMode === VariableCalcMode::PER_VARIATION) {
-                foreach ($items as $item) {
-                    $varTiers = $this->provider->getTiersForProduct($item['variation']);
-                    $varMoq = $varTiers->getMinOrderQuantity();
-                    if ($varMoq > 1) {
-                        $existingVarQty = $this->getCartVariationQty($productId, $item['variation_id']);
-                        if (($existingVarQty + $item['qty']) < $varMoq) {
-                            wp_send_json_error([
-                                'message' => sprintf(
-                                    __('Minimum order quantity for "%1$s" is %2$d %3$s.', LocaleHelper::TEXT_DOMAIN),
-                                    $item['variation']->get_name(),
-                                    $varMoq,
-                                    $unitLabel,
-                                ),
-                            ], 400);
-                        }
+                if ($cleanOptions !== []) {
+                    $cartItemData['wctwp_options'] = $cleanOptions;
+                }
+            }
+
+            $items[] = [
+                'variation' => $product,
+                'variation_id' => 0,
+                'qty' => $qty,
+                'attributes' => [],
+                'cart_item_data' => $cartItemData,
+            ];
+            $batchTotalQty += $qty;
+        }
+
+        if ($items === [] || $batchTotalQty <= 0) {
+            wp_send_json_error([
+                'message' => __('Please select at least one variation with quantity > 0.', LocaleHelper::TEXT_DOMAIN),
+            ], 400);
+        }
+
+        if ($product->managing_stock() && !$product->backorders_allowed()) {
+            $existingQty = $this->getCartParentQty($productId);
+            $stockQty = (int) ($product->get_stock_quantity() ?? 0);
+            if (($existingQty + $batchTotalQty) > $stockQty) {
+                wp_send_json_error([
+                    'message' => sprintf(
+                        __('Insufficient stock for "%s".', LocaleHelper::TEXT_DOMAIN),
+                        $product->get_name(),
+                    ),
+                ], 400);
+            }
+        }
+
+        $this->enforceBatchMoq($product, $items, $batchTotalQty);
+        $this->commitBatchToCart($productId, $items, $batchTotalQty);
+    }
+
+    /**
+     * @param list<array{variation: \WC_Product, variation_id: int, qty: int, attributes: array<string, string>, cart_item_data: array<string, mixed>}> $items
+     */
+    private function enforceBatchMoq(\WC_Product $parentProduct, array $items, int $batchTotalQty): void
+    {
+        if (!$this->settings->isMoqEnforced()) {
+            return;
+        }
+
+        $productId = $parentProduct->get_id();
+        $calcMode = $this->provider->getVariableCalcMode($parentProduct);
+        $parentTiers = $this->provider->getTiersForProduct($parentProduct);
+        $parentMoq = $parentTiers->getMinOrderQuantity();
+        $unitLabel = $this->provider->getUnitLabel($parentProduct);
+
+        if ($calcMode === VariableCalcMode::COMBINED && $parentMoq > 1) {
+            $existingParentQty = $this->getCartParentQty($productId);
+            if (($existingParentQty + $batchTotalQty) < $parentMoq) {
+                wp_send_json_error([
+                    'message' => sprintf(
+                        __('Minimum order quantity for "%1$s" is %2$d %3$s.', LocaleHelper::TEXT_DOMAIN),
+                        $parentProduct->get_name(),
+                        $parentMoq,
+                        $unitLabel,
+                    ),
+                ], 400);
+            }
+            return;
+        }
+
+        if ($calcMode === VariableCalcMode::PER_VARIATION) {
+            foreach ($items as $item) {
+                $varTiers = $this->provider->getTiersForProduct($item['variation']);
+                $varMoq = $varTiers->getMinOrderQuantity();
+                if ($varMoq > 1) {
+                    $existingVarQty = $item['variation_id'] > 0
+                        ? $this->getCartVariationQty($productId, $item['variation_id'])
+                        : 0;
+                    if (($existingVarQty + $item['qty']) < $varMoq) {
+                        wp_send_json_error([
+                            'message' => sprintf(
+                                __('Minimum order quantity for "%1$s" is %2$d %3$s.', LocaleHelper::TEXT_DOMAIN),
+                                $item['variation']->get_name(),
+                                $varMoq,
+                                $unitLabel,
+                            ),
+                        ], 400);
                     }
                 }
             }
         }
+    }
 
+    /**
+     * @param list<array{variation: \WC_Product, variation_id: int, qty: int, attributes: array<string, string>, cart_item_data: array<string, mixed>}> $items
+     */
+    private function commitBatchToCart(int $productId, array $items, int $batchTotalQty): void
+    {
         $this->cartService->setPendingBatchTotal($productId, $batchTotalQty);
         $addedCount = 0;
 
@@ -183,6 +303,7 @@ final class BatchAddToCartEndpoint
                     $item['qty'],
                     $item['variation_id'],
                     $item['attributes'],
+                    $item['cart_item_data'],
                 );
 
                 if ($cartKey !== false && $cartKey !== '') {

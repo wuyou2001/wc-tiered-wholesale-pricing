@@ -146,7 +146,7 @@ final class ProductMetaBox
                     </select>
                 </p>
 
-                <p class="form-field show_if_variable">
+                <p class="form-field show_if_simple show_if_variable">
                     <label for="wctwp_calc_mode"><?php echo esc_html__('Variable Quantity Mode', LocaleHelper::TEXT_DOMAIN); ?></label>
                     <select id="wctwp_calc_mode" name="_wctwp_calc_mode" class="select short">
                         <option value="<?php echo esc_attr(VariableCalcMode::INHERIT->value); ?>" <?php selected($calcMode->value, VariableCalcMode::INHERIT->value); ?>>
@@ -168,7 +168,7 @@ final class ProductMetaBox
                     </select>
                 </p>
 
-                <p class="form-field show_if_variable">
+                <p class="form-field show_if_simple show_if_variable">
                     <label for="wctwp_matrix_mode"><?php echo esc_html__('Bulk Variation Matrix', LocaleHelper::TEXT_DOMAIN); ?></label>
                     <select id="wctwp_matrix_mode" name="_wctwp_matrix_mode" class="select short">
                         <option value="<?php echo esc_attr(MatrixDisplayMode::INHERIT->value); ?>" <?php selected($matrixMode->value, MatrixDisplayMode::INHERIT->value); ?>>

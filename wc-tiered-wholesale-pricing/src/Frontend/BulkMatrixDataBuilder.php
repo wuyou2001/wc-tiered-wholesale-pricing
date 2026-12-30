@@ -111,6 +111,108 @@ final class BulkMatrixDataBuilder
             return null;
         }
 
+        return $this->finalizePayload(
+            $product,
+            'variable',
+            $attrMeta,
+            $variations,
+            false,
+        );
+    }
+
+    /**
+     * Builds matrix configuration payload for a simple product, using its WC product attributes
+     * when present or enabling frontend DOM option discovery for custom theme selectors.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function buildForSimpleProduct(\WC_Product $product, TierCollection $tiers): ?array
+    {
+        if (!$product->is_purchasable()) {
+            return null;
+        }
+
+        $attrMeta = $this->buildSimpleAttributeMeta($product);
+        $baseRaw = $this->provider->getBasePrice($product);
+        $baseDisplay = $this->formatter->getDisplayPrice($product, $baseRaw);
+        $isChinese = LocaleHelper::isChineseLocale();
+        $unitLabel = $this->provider->getUnitLabel($product);
+
+        $tierRows = [];
+        foreach ($tiers->all() as $idx => $tier) {
+            $rawUnit = $tier->resolveUnitPrice($baseRaw);
+            $filtered = (float) apply_filters('wc_tiered_wholesale_pricing_tier_price', $rawUnit, $product, $tier);
+            $formatted = $this->formatter->formatTierPrice($product, $filtered);
+            $tierRows[] = [
+                'min' => $tier->minQty,
+                'max' => $tier->maxQty,
+                'unitPrice' => $formatted['numeric'],
+                'plainPrice' => $formatted['plain'],
+                'label' => $tier->formatRangeLabel($unitLabel, $idx === 0, $idx < $tiers->count() - 1, $isChinese),
+            ];
+        }
+
+        $maxQty = null;
+        if ($product->managing_stock() && !$product->backorders_allowed()) {
+            $stock = $product->get_stock_quantity();
+            $maxQty = $stock !== null ? max(0, (int) $stock) : 0;
+        }
+
+        $variations = [];
+        $simpleDomScan = false;
+
+        if ($attrMeta !== []) {
+            $combinations = $this->buildAttributeCombinations($attrMeta, 120);
+            foreach ($combinations as $idx => $combo) {
+                $variations[] = [
+                    'id' => 'simple_' . $idx,
+                    'variationId' => 0,
+                    'attributes' => $combo['attributes'],
+                    'displayAttributes' => $combo['displayAttributes'],
+                    'thumb' => '',
+                    'basePrice' => $baseDisplay,
+                    'inStock' => $product->is_in_stock(),
+                    'maxQty' => $maxQty,
+                    'tiers' => $tierRows,
+                ];
+            }
+        } else {
+            // Allow frontend JS to discover theme-rendered options (or fall back to single-SKU row).
+            $simpleDomScan = true;
+            $variations[] = [
+                'id' => 'simple_0',
+                'variationId' => 0,
+                'attributes' => [],
+                'displayAttributes' => [],
+                'thumb' => '',
+                'basePrice' => $baseDisplay,
+                'inStock' => $product->is_in_stock(),
+                'maxQty' => $maxQty,
+                'tiers' => $tierRows,
+            ];
+        }
+
+        return $this->finalizePayload(
+            $product,
+            'simple',
+            $attrMeta,
+            $variations,
+            $simpleDomScan,
+        );
+    }
+
+    /**
+     * @param list<array{key: string, name: string, label: string, options: list<array{slug: string, label: string, thumb: string}>}> $attrMeta
+     * @param list<array<string, mixed>> $variations
+     * @return array<string, mixed>
+     */
+    private function finalizePayload(
+        \WC_Product $product,
+        string $productType,
+        array $attrMeta,
+        array $variations,
+        bool $simpleDomScan,
+    ): array {
         $primaryIndex = $this->pickPrimaryAttributeIndex($attrMeta, $variations);
         $primaryAttr = count($attrMeta) >= 2 ? $attrMeta[$primaryIndex] : null;
         $secondaryAttrs = [];
@@ -120,14 +222,13 @@ final class BulkMatrixDataBuilder
             }
         }
 
-        // Attach representative thumbnail for each primary attribute option.
         if ($primaryAttr !== null) {
             $primaryKey = $primaryAttr['key'];
             foreach ($primaryAttr['options'] as &$opt) {
                 $optSlug = $opt['slug'];
                 $opt['thumb'] = '';
                 foreach ($variations as $v) {
-                    if ($v['attributes'][$primaryKey] === $optSlug && $v['thumb'] !== '') {
+                    if (($v['attributes'][$primaryKey] ?? '') === $optSlug && $v['thumb'] !== '') {
                         $opt['thumb'] = $v['thumb'];
                         break;
                     }
@@ -146,6 +247,8 @@ final class BulkMatrixDataBuilder
 
         return [
             'productId' => $product->get_id(),
+            'productType' => $productType,
+            'simpleDomScan' => $simpleDomScan,
             'productTitle' => $product->get_name(),
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('wctwp_batch_add'),
@@ -177,6 +280,103 @@ final class BulkMatrixDataBuilder
                 'networkError' => __('Request failed. Please try again.', LocaleHelper::TEXT_DOMAIN),
             ],
         ];
+    }
+
+    /**
+     * Extracts visible attributes configured on a simple product.
+     *
+     * @return list<array{key: string, name: string, label: string, options: list<array{slug: string, label: string, thumb: string}>}>
+     */
+    private function buildSimpleAttributeMeta(\WC_Product $product): array
+    {
+        $attributes = $product->get_attributes();
+        if (!is_array($attributes) || $attributes === []) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($attributes as $attr) {
+            if (!$attr instanceof \WC_Product_Attribute || !$attr->get_visible()) {
+                continue;
+            }
+
+            $attrName = $attr->get_name();
+            $key = 'attribute_' . sanitize_title($attrName);
+            $label = function_exists('wc_attribute_label')
+                ? (string) wc_attribute_label($attrName, $product)
+                : $attrName;
+
+            $optionList = [];
+            if ($attr->is_taxonomy()) {
+                $terms = wc_get_product_terms($product->get_id(), $attrName, ['fields' => 'all']);
+                if (is_array($terms)) {
+                    foreach ($terms as $term) {
+                        if ($term instanceof \WP_Term) {
+                            $optionList[] = [
+                                'slug' => $term->slug,
+                                'label' => $term->name,
+                                'thumb' => '',
+                            ];
+                        }
+                    }
+                }
+            } else {
+                foreach ($attr->get_options() as $optVal) {
+                    $valStr = trim((string) $optVal);
+                    if ($valStr !== '') {
+                        $optionList[] = [
+                            'slug' => sanitize_title($valStr),
+                            'label' => $valStr,
+                            'thumb' => '',
+                        ];
+                    }
+                }
+            }
+
+            if ($optionList !== []) {
+                $result[] = [
+                    'key' => $key,
+                    'name' => $attrName,
+                    'label' => $label,
+                    'options' => $optionList,
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Generates Cartesian combinations for simple product attributes, capped to prevent bloat.
+     *
+     * @param list<array{key: string, name: string, label: string, options: list<array{slug: string, label: string, thumb: string}>}> $attrMeta
+     * @return list<array{attributes: array<string, string>, displayAttributes: array<string, string>}>
+     */
+    private function buildAttributeCombinations(array $attrMeta, int $limit): array
+    {
+        $combos = [['attributes' => [], 'displayAttributes' => []]];
+
+        foreach ($attrMeta as $meta) {
+            $next = [];
+            foreach ($combos as $existing) {
+                foreach ($meta['options'] as $opt) {
+                    $attrs = $existing['attributes'];
+                    $attrs[$meta['key']] = $opt['slug'];
+                    $display = $existing['displayAttributes'];
+                    $display[$meta['label']] = $opt['label'];
+                    $next[] = [
+                        'attributes' => $attrs,
+                        'displayAttributes' => $display,
+                    ];
+                    if (count($next) >= $limit) {
+                        break 2;
+                    }
+                }
+            }
+            $combos = $next;
+        }
+
+        return $combos;
     }
 
     /**

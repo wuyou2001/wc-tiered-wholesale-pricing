@@ -51,6 +51,8 @@ final class CartPricingService
         add_filter('woocommerce_cart_item_price', [$this, 'filterCartItemPrice'], 20, 3);
         add_filter('woocommerce_add_to_cart_validation', [$this, 'validateAddToCartMoq'], 20, 5);
         add_filter('woocommerce_update_cart_validation', [$this, 'validateUpdateCartMoq'], 20, 4);
+        add_filter('woocommerce_get_item_data', [$this, 'displaySimpleOptionsInCart'], 20, 2);
+        add_action('woocommerce_checkout_create_order_line_item', [$this, 'saveSimpleOptionsToOrder'], 20, 4);
     }
 
     public function applyCartTierPrices(\WC_Cart $cart): void
@@ -185,8 +187,15 @@ final class CartPricingService
 
         $calcMode = $this->provider->getVariableCalcMode($product);
         $existingQty = $this->getExistingCartQuantity($productId, $variationId, $calcMode);
+        $postBatchTotal = 0;
+        if (
+            isset($_POST['_wctwp_batch_nonce'], $_POST['_wctwp_batch_total'])
+            && wp_verify_nonce(sanitize_text_field(wp_unslash((string) $_POST['_wctwp_batch_nonce'])), 'wctwp_batch_add')
+        ) {
+            $postBatchTotal = absint(wp_unslash((string) $_POST['_wctwp_batch_total']));
+        }
         $effectiveAddQty = $calcMode === \WcTieredWholesalePricing\Domain\VariableCalcMode::COMBINED
-            ? max($quantity, $this->pendingBatchTotals[$productId] ?? 0)
+            ? max($quantity, $this->pendingBatchTotals[$productId] ?? 0, $postBatchTotal)
             : $quantity;
 
         if (($existingQty + $effectiveAddQty) < $moq) {
@@ -295,5 +304,56 @@ final class CartPricingService
         }
 
         return $total;
+    }
+
+    /**
+     * Displays selected simple-product option attributes in Cart / Mini-Cart / Checkout.
+     *
+     * @param list<array{key: string, value: string}> $itemData
+     * @param array<string, mixed> $cartItem
+     * @return list<array{key: string, value: string}>
+     */
+    public function displaySimpleOptionsInCart(array $itemData, array $cartItem): array
+    {
+        if (empty($cartItem['wctwp_options']) || !is_array($cartItem['wctwp_options'])) {
+            return $itemData;
+        }
+
+        foreach ($cartItem['wctwp_options'] as $label => $value) {
+            $cleanLabel = sanitize_text_field((string) $label);
+            $cleanValue = sanitize_text_field((string) $value);
+            if ($cleanLabel !== '' && $cleanValue !== '') {
+                $itemData[] = [
+                    'key' => $cleanLabel,
+                    'value' => $cleanValue,
+                ];
+            }
+        }
+
+        return $itemData;
+    }
+
+    /**
+     * Persists selected simple-product option attributes onto WooCommerce order line items.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function saveSimpleOptionsToOrder(
+        \WC_Order_Item_Product $item,
+        string $cartItemKey,
+        array $values,
+        \WC_Order $order,
+    ): void {
+        if (empty($values['wctwp_options']) || !is_array($values['wctwp_options'])) {
+            return;
+        }
+
+        foreach ($values['wctwp_options'] as $label => $value) {
+            $cleanLabel = sanitize_text_field((string) $label);
+            $cleanValue = sanitize_text_field((string) $value);
+            if ($cleanLabel !== '' && $cleanValue !== '') {
+                $item->add_meta_data($cleanLabel, $cleanValue, true);
+            }
+        }
     }
 }

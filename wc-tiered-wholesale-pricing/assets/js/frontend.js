@@ -83,7 +83,256 @@
         return -1;
     }
 
-    function buildMatrixController(mountEl, baseConfig, matrixConfig, isModal, accentColor, onClose) {
+    /**
+     * Discovers theme-rendered option groups (e.g. "Choose a size", "Choose a color")
+     * on Simple products that do not use standard WooCommerce attributes.
+     */
+    function discoverDomOptionGroups(barEl, matrixConfig) {
+        const productScope =
+            barEl.closest('.product, .summary') ||
+            (document.querySelector('form.cart') ? document.querySelector('form.cart').parentElement : null) ||
+            document;
+        const formCart = productScope.querySelector('form.cart') || document.querySelector('form.cart');
+        const groups = [];
+        const seenElements = new Set();
+
+        function isIgnoredElement(el) {
+            return Boolean(
+                el.closest('.wctwp-tier-bar, .wctwp-modal-root, .quantity, .woocommerce-product-gallery, nav, header, footer') ||
+                el.classList.contains('single_add_to_cart_button') ||
+                el.classList.contains('qty')
+            );
+        }
+
+        // 1. Standard <select> controls inside form.cart
+        if (formCart) {
+            formCart.querySelectorAll('select').forEach(function (sel, idx) {
+                if (isIgnoredElement(sel) || sel.options.length < 1) {
+                    return;
+                }
+                const opts = [];
+                Array.from(sel.options).forEach(function (opt) {
+                    if (opt.value !== '') {
+                        opts.push({
+                            slug: opt.value,
+                            label: opt.textContent.trim() || opt.value,
+                            thumb: '',
+                            control: { type: 'select', el: sel, value: opt.value }
+                        });
+                    }
+                });
+                if (opts.length) {
+                    const labelEl = sel.id ? formCart.querySelector('label[for="' + sel.id + '"]') : null;
+                    groups.push({
+                        key: 'dom_sel_' + idx,
+                        label: (labelEl ? labelEl.textContent.trim() : sel.name || 'Option').replace(/[:：]\s*$/, ''),
+                        options: opts
+                    });
+                    seenElements.add(sel);
+                }
+            });
+
+            // 2. Radio button groups inside form.cart
+            const radioMap = new Map();
+            formCart.querySelectorAll('input[type="radio"]').forEach(function (radio) {
+                if (isIgnoredElement(radio) || !radio.name) {
+                    return;
+                }
+                if (!radioMap.has(radio.name)) {
+                    radioMap.set(radio.name, []);
+                }
+                radioMap.get(radio.name).push(radio);
+            });
+            let rIdx = 0;
+            radioMap.forEach(function (radios, name) {
+                const opts = radios.map(function (r) {
+                    const lbl = r.closest('label') || (r.id ? formCart.querySelector('label[for="' + r.id + '"]') : null);
+                    const img = lbl ? lbl.querySelector('img') : null;
+                    return {
+                        slug: r.value || (lbl ? lbl.textContent.trim() : ''),
+                        label: (lbl ? lbl.textContent.trim() : r.value) || r.value,
+                        thumb: img ? img.src : '',
+                        control: { type: 'radio', el: r }
+                    };
+                });
+                if (opts.length) {
+                    groups.push({
+                        key: 'dom_radio_' + (rIdx++),
+                        label: name.replace(/^(attribute_|pa_)/, '').replace(/[_-]+/g, ' '),
+                        options: opts
+                    });
+                }
+            });
+        }
+
+        // 3. Theme-custom option blocks (e.g. "Choose a size: S M L XL", "Choose a color: Black")
+        const headingPattern = /^(choose(\s+a)?|select|pick|颜色|尺码|规格|款式|color|size|style)/i;
+        let btnGroupIdx = 0;
+        productScope.querySelectorAll('p, div, span, label, h3, h4').forEach(function (headingEl) {
+            if (isIgnoredElement(headingEl)) {
+                return;
+            }
+            // Only examine leaf-like heading elements with short label text.
+            if (headingEl.children.length > 2) {
+                return;
+            }
+            const text = (headingEl.textContent || '').trim();
+            if (!text || text.length > 48 || !headingPattern.test(text)) {
+                return;
+            }
+
+            // Search next sibling or parent's next container for clickable option items.
+            const candidateContainers = [
+                headingEl.nextElementSibling,
+                headingEl.parentElement ? headingEl.parentElement.nextElementSibling : null,
+                headingEl.parentElement
+            ].filter(Boolean);
+
+            for (let c = 0; c < candidateContainers.length; c++) {
+                const container = candidateContainers[c];
+                if (isIgnoredElement(container)) {
+                    continue;
+                }
+                let buttons = Array.from(container.querySelectorAll('button, [role="button"], input[type="button"], .swatch, [data-value], [data-option]'))
+                    .filter(function (b) {
+                        if (isIgnoredElement(b) || seenElements.has(b)) {
+                            return false;
+                        }
+                        if (b.tagName === 'A') {
+                            return false;
+                        }
+                        const txt = (b.textContent || b.getAttribute('data-value') || b.getAttribute('aria-label') || '').trim();
+                        return txt !== '' && txt !== '+' && txt !== '-' && txt !== '−' && txt.length <= 32;
+                    });
+
+                // Fallback for themes rendering option chips as plain <li>/<span>/<div> inside nextElementSibling.
+                if (!buttons.length && c === 0 && container.children.length >= 1 && container.children.length <= 30) {
+                    buttons = Array.from(container.children).filter(function (child) {
+                        if (isIgnoredElement(child) || seenElements.has(child) || child.tagName === 'A' || child.querySelector('input[type="number"]')) {
+                            return false;
+                        }
+                        const txt = (child.textContent || child.getAttribute('data-value') || child.getAttribute('aria-label') || '').trim();
+                        return txt !== '' && txt !== '+' && txt !== '-' && txt !== '−' && txt.length <= 24;
+                    });
+                }
+
+                if (buttons.length >= 1) {
+                    const opts = [];
+                    buttons.forEach(function (b, bIdx) {
+                        seenElements.add(b);
+                        const img = b.querySelector('img');
+                        const lbl = (b.textContent || b.getAttribute('title') || b.getAttribute('aria-label') || b.getAttribute('data-value') || '').trim();
+                        opts.push({
+                            slug: (b.getAttribute('data-value') || lbl || ('opt_' + bIdx)).toLowerCase().replace(/\s+/g, '-'),
+                            label: lbl || ('Option ' + (bIdx + 1)),
+                            thumb: img ? img.src : '',
+                            control: { type: 'click', el: b }
+                        });
+                    });
+
+                    const cleanLabel = text
+                        .replace(/^choose(\s+a)?\s+/i, '')
+                        .replace(/^select(\s+a)?\s+/i, '')
+                        .replace(/[:：].*$/, '')
+                        .trim();
+
+                    groups.push({
+                        key: 'dom_btn_' + (btnGroupIdx++),
+                        label: cleanLabel || text,
+                        options: opts
+                    });
+                    break;
+                }
+            }
+        });
+
+        if (!groups.length || !matrixConfig.variations || !matrixConfig.variations.length) {
+            return;
+        }
+
+        // Prefer image-bearing or color-named group as primaryAttr when >= 2 groups exist.
+        let primaryIdx = 0;
+        if (groups.length >= 2) {
+            for (let i = 0; i < groups.length; i++) {
+                const hasThumb = groups[i].options.some(function (o) { return Boolean(o.thumb); });
+                const isColor = /color|颜色|colour/i.test(groups[i].label);
+                if (hasThumb || isColor) {
+                    primaryIdx = i;
+                    break;
+                }
+            }
+        }
+
+        const primaryAttr = groups.length >= 2 ? groups[primaryIdx] : null;
+        const secondaryAttrs = groups.filter(function (_g, idx) {
+            return primaryAttr === null || idx !== primaryIdx;
+        });
+
+        const baseTemplate = matrixConfig.variations[0];
+        let combos = [{ attributes: {}, displayAttributes: {}, domControls: [] }];
+
+        groups.forEach(function (group) {
+            const next = [];
+            combos.forEach(function (existing) {
+                group.options.forEach(function (opt) {
+                    if (next.length >= 120) {
+                        return;
+                    }
+                    const attrs = Object.assign({}, existing.attributes);
+                    attrs[group.key] = opt.slug;
+                    const display = Object.assign({}, existing.displayAttributes);
+                    display[group.label] = opt.label;
+                    const ctrls = existing.domControls.concat([opt.control]);
+                    next.push({
+                        attributes: attrs,
+                        displayAttributes: display,
+                        domControls: ctrls
+                    });
+                });
+            });
+            combos = next;
+        });
+
+        matrixConfig.primaryAttr = primaryAttr;
+        matrixConfig.secondaryAttrs = secondaryAttrs;
+        matrixConfig.variations = combos.map(function (c, idx) {
+            return {
+                id: 'dom_' + idx,
+                variationId: 0,
+                attributes: c.attributes,
+                displayAttributes: c.displayAttributes,
+                domControls: c.domControls,
+                thumb: '',
+                basePrice: baseTemplate.basePrice,
+                inStock: baseTemplate.inStock,
+                maxQty: baseTemplate.maxQty,
+                tiers: baseTemplate.tiers
+            };
+        });
+    }
+
+    function activateDomControl(ctrl) {
+        if (!ctrl || !ctrl.el) {
+            return;
+        }
+        if (ctrl.type === 'select') {
+            ctrl.el.value = ctrl.value;
+            ctrl.el.dispatchEvent(new Event('change', { bubbles: true }));
+            if (window.jQuery) {
+                window.jQuery(ctrl.el).trigger('change');
+            }
+        } else if (ctrl.type === 'radio') {
+            ctrl.el.checked = true;
+            ctrl.el.dispatchEvent(new Event('change', { bubbles: true }));
+            if (window.jQuery) {
+                window.jQuery(ctrl.el).trigger('change');
+            }
+        } else if (ctrl.type === 'click') {
+            ctrl.el.click();
+        }
+    }
+
+    function buildMatrixController(mountEl, baseConfig, matrixConfig, isModal, accentColor, onClose, barEl) {
         const quantities = {};
         const variations = matrixConfig.variations || [];
         const primaryAttr = matrixConfig.primaryAttr;
@@ -177,9 +426,9 @@
             }
             if (primaryAttr) {
                 const pSlug = variation.attributes[primaryAttr.key] || '';
-                return getOptionLabel(primaryAttr, pSlug) || ('#' + variation.id);
+                return getOptionLabel(primaryAttr, pSlug) || matrixConfig.productTitle;
             }
-            return '#' + variation.id;
+            return matrixConfig.productTitle || ('#' + variation.id);
         }
 
         function render() {
@@ -257,13 +506,13 @@
                     const controlHtml = !v.inStock
                         ? '<span class="wctwp-row-oos">' + escapeHtml(matrixConfig.i18n.outOfStock) + '</span>'
                         : '<div class="wctwp-stepper">' +
-                          '<button type="button" class="wctwp-stepper-btn wctwp-step-minus" data-var-id="' + v.id + '"' + disabledMinus + '>−</button>' +
-                          '<input type="number" class="wctwp-stepper-input" data-var-id="' + v.id + '" min="0"' + maxAttr + ' step="1" value="' + q + '" />' +
-                          '<button type="button" class="wctwp-stepper-btn wctwp-step-plus" data-var-id="' + v.id + '"' + disabledPlus + '>+</button>' +
+                          '<button type="button" class="wctwp-stepper-btn wctwp-step-minus" data-var-id="' + escapeHtml(v.id) + '"' + disabledMinus + '>−</button>' +
+                          '<input type="number" class="wctwp-stepper-input" data-var-id="' + escapeHtml(v.id) + '" min="0"' + maxAttr + ' step="1" value="' + q + '" />' +
+                          '<button type="button" class="wctwp-stepper-btn wctwp-step-plus" data-var-id="' + escapeHtml(v.id) + '"' + disabledPlus + '>+</button>' +
                           '</div>';
 
                     return (
-                        '<div class="wctwp-matrix-row' + hasQtyClass + '" data-var-id="' + v.id + '">' +
+                        '<div class="wctwp-matrix-row' + hasQtyClass + '" data-var-id="' + escapeHtml(v.id) + '">' +
                         '<span class="wctwp-row-option-pill">' + escapeHtml(rowLabel) + '</span>' +
                         '<div class="wctwp-row-right">' +
                         '<span class="wctwp-row-price">' + escapeHtml(formattedUnit) + '</span>' +
@@ -326,8 +575,8 @@
             }
         }
 
-        function setQuantity(varId, nextQty) {
-            const target = variations.find(function (v) { return v.id === varId; });
+        function setQuantity(rawId, nextQty) {
+            const target = variations.find(function (v) { return String(v.id) === String(rawId); });
             if (!target || !target.inStock) {
                 return;
             }
@@ -335,7 +584,7 @@
             if (target.maxQty !== null && target.maxQty !== undefined) {
                 clamped = Math.min(clamped, target.maxQty);
             }
-            quantities[varId] = clamped;
+            quantities[target.id] = clamped;
             activeFeedback = null;
             render();
         }
@@ -357,14 +606,14 @@
 
             const minusBtn = evt.target.closest('.wctwp-step-minus');
             if (minusBtn) {
-                const varId = parseInt(minusBtn.getAttribute('data-var-id') || '0', 10);
+                const varId = minusBtn.getAttribute('data-var-id') || '';
                 setQuantity(varId, (quantities[varId] || 0) - 1);
                 return;
             }
 
             const plusBtn = evt.target.closest('.wctwp-step-plus');
             if (plusBtn) {
-                const varId = parseInt(plusBtn.getAttribute('data-var-id') || '0', 10);
+                const varId = plusBtn.getAttribute('data-var-id') || '';
                 setQuantity(varId, (quantities[varId] || 0) + 1);
                 return;
             }
@@ -380,20 +629,72 @@
             if (!input) {
                 return;
             }
-            const varId = parseInt(input.getAttribute('data-var-id') || '0', 10);
+            const varId = input.getAttribute('data-var-id') || '';
             setQuantity(varId, input.value);
         });
 
+        async function submitViaThemeFormCart(selectedLines, batchTotal) {
+            const productScope =
+                barEl.closest('.product, .summary') ||
+                document;
+            const formCart = productScope.querySelector('form.cart') || document.querySelector('form.cart');
+            if (!formCart) {
+                return false;
+            }
+
+            const actionUrl = formCart.getAttribute('action') || window.location.href;
+            for (let i = 0; i < selectedLines.length; i++) {
+                const line = selectedLines[i];
+                if (Array.isArray(line.variation.domControls)) {
+                    line.variation.domControls.forEach(activateDomControl);
+                    await new Promise(function (resolve) { setTimeout(resolve, 25); });
+                }
+
+                const formData = new FormData(formCart);
+                formData.set('quantity', String(line.qty));
+                if (!formData.has('add-to-cart')) {
+                    formData.set('add-to-cart', String(matrixConfig.productId));
+                }
+                formData.set('_wctwp_batch_nonce', matrixConfig.nonce);
+                formData.set('_wctwp_batch_total', String(batchTotal));
+
+                await fetch(actionUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: formData
+                });
+            }
+
+            baseConfig.cartParentQty = Number(baseConfig.cartParentQty || 0) + batchTotal;
+            selectedLines.forEach(function (line) {
+                quantities[line.variation.id] = 0;
+            });
+
+            if (window.jQuery) {
+                window.jQuery(document.body).trigger('wc_fragment_refresh');
+            }
+
+            activeFeedback = {
+                ok: true,
+                text: matrixConfig.i18n.addedSuccess.replace('%d', String(batchTotal)),
+                cartUrl: matrixConfig.cartUrl
+            };
+            render();
+            return true;
+        }
+
         function handleBatchSubmit(btn) {
-            const payloadItems = [];
-            Object.keys(quantities).forEach(function (idStr) {
-                const qty = quantities[idStr] || 0;
+            const selectedLines = [];
+            let batchTotal = 0;
+            variations.forEach(function (v) {
+                const qty = quantities[v.id] || 0;
                 if (qty > 0) {
-                    payloadItems.push({ variation_id: parseInt(idStr, 10), qty: qty });
+                    selectedLines.push({ variation: v, qty: qty });
+                    batchTotal += qty;
                 }
             });
 
-            if (!payloadItems.length) {
+            if (!selectedLines.length) {
                 activeFeedback = { ok: false, text: matrixConfig.i18n.selectAtLeastOne };
                 render();
                 return;
@@ -401,6 +702,50 @@
 
             btn.disabled = true;
             btn.textContent = matrixConfig.i18n.adding;
+
+            // If simple product used DOM-discovered theme controls (e.g. custom size/color buttons),
+            // replay theme form submissions so custom theme cart item hooks remain 100% intact.
+            const usesThemeDom = selectedLines.some(function (line) {
+                return Array.isArray(line.variation.domControls) && line.variation.domControls.length > 0;
+            });
+
+            if (usesThemeDom) {
+                if (baseConfig.enforceMoq && baseConfig.moq > 1 && baseConfig.calcMode === 'combined') {
+                    const currentTotal = batchTotal + Number(baseConfig.cartParentQty || 0);
+                    if (currentTotal < baseConfig.moq) {
+                        activeFeedback = {
+                            ok: false,
+                            text: matrixConfig.i18n.moqRemaining.replace('%d', String(baseConfig.moq - currentTotal))
+                        };
+                        render();
+                        return;
+                    }
+                }
+
+                submitViaThemeFormCart(selectedLines, batchTotal)
+                    .then(function (handled) {
+                        if (!handled) {
+                            activeFeedback = { ok: false, text: matrixConfig.i18n.networkError };
+                            render();
+                        }
+                    })
+                    .catch(function () {
+                        activeFeedback = { ok: false, text: matrixConfig.i18n.networkError };
+                        render();
+                    });
+                return;
+            }
+
+            const payloadItems = selectedLines.map(function (line) {
+                const varId = typeof line.variation.variationId === 'number'
+                    ? line.variation.variationId
+                    : (typeof line.variation.id === 'number' ? line.variation.id : 0);
+                return {
+                    variation_id: varId,
+                    qty: line.qty,
+                    display_attributes: line.variation.displayAttributes || {}
+                };
+            });
 
             const body = new URLSearchParams();
             body.set('action', 'wctwp_batch_add_to_cart');
@@ -428,13 +773,15 @@
                     const data = res.data || {};
                     const addedTotal = Number(data.totalQty || 0);
                     baseConfig.cartParentQty = Number(baseConfig.cartParentQty || 0) + addedTotal;
-                    payloadItems.forEach(function (it) {
-                        if (!baseConfig.cartVariationQtys) {
-                            baseConfig.cartVariationQtys = {};
+                    selectedLines.forEach(function (line) {
+                        if (typeof line.variation.id === 'number') {
+                            if (!baseConfig.cartVariationQtys) {
+                                baseConfig.cartVariationQtys = {};
+                            }
+                            baseConfig.cartVariationQtys[line.variation.id] =
+                                Number(baseConfig.cartVariationQtys[line.variation.id] || 0) + line.qty;
                         }
-                        baseConfig.cartVariationQtys[it.variation_id] =
-                            Number(baseConfig.cartVariationQtys[it.variation_id] || 0) + it.qty;
-                        quantities[it.variation_id] = 0;
+                        quantities[line.variation.id] = 0;
                     });
 
                     if (data.fragments && window.jQuery) {
@@ -615,18 +962,21 @@
             }
         }
 
-        // Initialize multi-variation bulk matrix (Modal or Inline).
+        // Initialize bulk matrix (Modal or Inline) for both Variable and Simple products.
         const rawMatrix = barEl.getAttribute('data-wctwp-matrix');
         const matrixMode = barEl.getAttribute('data-wctwp-matrix-mode') || 'off';
         if (rawMatrix && matrixMode !== 'off') {
             try {
                 const matrixConfig = JSON.parse(rawMatrix);
+                if (matrixConfig.simpleDomScan) {
+                    discoverDomOptionGroups(barEl, matrixConfig);
+                }
                 const accentColor = getComputedStyle(barEl).getPropertyValue('--wctwp-accent').trim() || '#ff5000';
 
                 if (matrixMode === 'inline') {
                     const inlineMount = barEl.querySelector('.wctwp-matrix-inline-mount');
                     if (inlineMount) {
-                        buildMatrixController(inlineMount, baseConfig, matrixConfig, false, accentColor, null);
+                        buildMatrixController(inlineMount, baseConfig, matrixConfig, false, accentColor, null, barEl);
                     }
                 } else if (matrixMode === 'modal') {
                     const triggerBtn = barEl.querySelector('.wctwp-matrix-trigger-btn');
@@ -642,7 +992,7 @@
                             document.body.appendChild(modalEl);
                             buildMatrixController(modalEl, baseConfig, matrixConfig, true, accentColor, function () {
                                 modalEl.style.display = 'none';
-                            });
+                            }, barEl);
                         });
                     }
                 }

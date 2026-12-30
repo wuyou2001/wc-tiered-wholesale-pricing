@@ -308,3 +308,9 @@ msgstr "请至少选择一个规格且数量大于 0。"
 
 msgid "Unable to add selected items to cart."
 msgstr "无法将所选规格加入购物车。"
+
+msgid "Product not found."
+msgstr "未找到对应商品。"
+
+msgid "Unsupported product type for bulk matrix."
+msgstr "当前商品类型暂不支持批量矩阵。"

@@ -307,3 +307,9 @@ msgstr ""
 
 msgid "Unable to add selected items to cart."
 msgstr ""
+
+msgid "Product not found."
+msgstr ""
+
+msgid "Unsupported product type for bulk matrix."
+msgstr ""

@@ -181,7 +181,7 @@ final class TierBarRenderer
         $productId = (int) $parsed['id'];
 
         $product = $productId > 0 ? wc_get_product($productId) : ($GLOBALS['product'] ?? null);
-        if (!$product instanceof \WC_Product_Variable) {
+        if (!$product instanceof \WC_Product) {
             return '';
         }
 
@@ -190,7 +190,9 @@ final class TierBarRenderer
             return '';
         }
 
-        $matrixPayload = $this->matrixBuilder->buildForVariableProduct($product, $tiers);
+        $matrixPayload = $product instanceof \WC_Product_Variable
+            ? $this->matrixBuilder->buildForVariableProduct($product, $tiers)
+            : ($product->is_type('simple') ? $this->matrixBuilder->buildForSimpleProduct($product, $tiers) : null);
         if ($matrixPayload === null) {
             return '';
         }
@@ -294,12 +296,13 @@ final class TierBarRenderer
             $configJson = '{}';
         }
 
-        $matrixMode = MatrixDisplayMode::OFF;
+        $matrixMode = $this->provider->getMatrixDisplayMode($product);
         $matrixPayload = null;
-        if ($product instanceof \WC_Product_Variable) {
-            $matrixMode = $this->provider->getMatrixDisplayMode($product);
-            if ($matrixMode !== MatrixDisplayMode::OFF) {
+        if ($matrixMode !== MatrixDisplayMode::OFF) {
+            if ($product instanceof \WC_Product_Variable) {
                 $matrixPayload = $this->matrixBuilder->buildForVariableProduct($product, $tiers);
+            } elseif ($product->is_type('simple')) {
+                $matrixPayload = $this->matrixBuilder->buildForSimpleProduct($product, $tiers);
             }
         }
         $matrixJson = $matrixPayload !== null ? (wp_json_encode($matrixPayload, JSON_UNESCAPED_UNICODE) ?: '') : '';

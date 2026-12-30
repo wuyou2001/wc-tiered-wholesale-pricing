@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Plugin Name: WooCommerce Tiered Wholesale Pricing
  * Plugin URI: https://github.com/wuyou2001/wc-tiered-wholesale-pricing
  * Description: 1688-style tiered wholesale pricing bar for WooCommerce with mix-and-match or per-SKU quantity calculation, MOQ enforcement, and automatic site language adaptation.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: Wwnine
  * Author URI: https://github.com/wuyou2001
  * Text Domain: wc-tiered-wholesale-pricing
