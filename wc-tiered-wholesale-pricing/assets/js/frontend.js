@@ -176,6 +176,9 @@
         if (qtyInput) {
             qtyInput.addEventListener('input', updateActiveState);
             qtyInput.addEventListener('change', updateActiveState);
+            if (window.jQuery) {
+                window.jQuery(qtyInput).on('input change', updateActiveState);
+            }
         }
 
         // Listen for WooCommerce variation selection events (compatible with themes & swatch plugins).
@@ -203,7 +206,27 @@
         updateActiveState();
     }
 
+    function autoMountIfNeeded() {
+        if (document.querySelector('.wctwp-tier-bar')) {
+            return;
+        }
+        const tpl = document.getElementById('wctwp-auto-mount-template');
+        if (!tpl || !tpl.content) {
+            return;
+        }
+        const target =
+            document.querySelector('form.cart') ||
+            document.querySelector('.single_add_to_cart_button') ||
+            document.querySelector('.product .summary');
+        if (!target || !target.parentNode) {
+            return;
+        }
+        target.parentNode.insertBefore(tpl.content.cloneNode(true), target);
+        tpl.remove();
+    }
+
     function boot() {
+        autoMountIfNeeded();
         document.querySelectorAll('.wctwp-tier-bar').forEach(initBar);
     }
 

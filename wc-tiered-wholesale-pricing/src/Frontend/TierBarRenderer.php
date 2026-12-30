@@ -21,6 +21,9 @@ final class TierBarRenderer
 {
     private bool $assetsEnqueued = false;
 
+    /** @var array<int, bool> */
+    private array $renderedProductIds = [];
+
     public function __construct(
         private readonly ProductTierProvider $provider,
         private readonly PriceFormatter $formatter,
@@ -42,6 +45,13 @@ final class TierBarRenderer
             SettingsRepository::POS_BEFORE_ADD_BTN => add_action('woocommerce_before_add_to_cart_button', [$this, 'renderCurrentProductBar'], 10),
             default => null,
         };
+
+        // Fallback hooks for custom themes (e.g. bespoke single-product templates) that omit standard summary hooks.
+        if ($position !== SettingsRepository::POS_SHORTCODE_ONLY) {
+            add_action('woocommerce_before_add_to_cart_form', [$this, 'renderFallbackBar'], 15);
+            add_action('woocommerce_before_add_to_cart_button', [$this, 'renderFallbackBar'], 15);
+            add_action('wp_footer', [$this, 'renderFooterFallbackTemplate'], 5);
+        }
 
         add_filter('woocommerce_available_variation', [$this, 'attachVariationTiers'], 20, 3);
         add_filter('woocommerce_quantity_input_args', [$this, 'adjustQuantityInputArgs'], 20, 2);
@@ -76,8 +86,64 @@ final class TierBarRenderer
             return;
         }
 
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-        echo $this->renderForProduct($product);
+        if (!empty($this->renderedProductIds[$product->get_id()])) {
+            return;
+        }
+
+        $html = $this->renderForProduct($product);
+        if ($html !== '') {
+            $this->renderedProductIds[$product->get_id()] = true;
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            echo $html;
+        }
+    }
+
+    public function renderFallbackBar(): void
+    {
+        if (!is_product()) {
+            return;
+        }
+
+        global $product;
+        if (!$product instanceof \WC_Product) {
+            return;
+        }
+
+        if (!empty($this->renderedProductIds[$product->get_id()])) {
+            return;
+        }
+
+        $html = $this->renderForProduct($product);
+        if ($html !== '') {
+            $this->renderedProductIds[$product->get_id()] = true;
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            echo $html;
+        }
+    }
+
+    public function renderFooterFallbackTemplate(): void
+    {
+        if (!is_product()) {
+            return;
+        }
+
+        $queriedId = (int) get_queried_object_id();
+        if ($queriedId <= 0 || !empty($this->renderedProductIds[$queriedId])) {
+            return;
+        }
+
+        $product = wc_get_product($queriedId);
+        if (!$product instanceof \WC_Product) {
+            return;
+        }
+
+        $html = $this->renderForProduct($product);
+        if ($html === '') {
+            return;
+        }
+
+        $this->renderedProductIds[$queriedId] = true;
+        echo '<template id="wctwp-auto-mount-template">' . $html . '</template>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
     }
 
     /**
@@ -93,7 +159,12 @@ final class TierBarRenderer
             return '';
         }
 
-        return $this->renderForProduct($product);
+        $html = $this->renderForProduct($product);
+        if ($html !== '') {
+            $this->renderedProductIds[$product->get_id()] = true;
+        }
+
+        return $html;
     }
 
     /**

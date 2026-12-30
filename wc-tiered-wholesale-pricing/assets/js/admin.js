@@ -109,12 +109,26 @@
         $preview.html(html);
     }
 
+    let userManuallyDisabled = false;
+
+    function maybeAutoEnable() {
+        const $checkbox = $('#wctwp_enabled');
+        if ($checkbox.length && !$checkbox.is(':checked') && !userManuallyDisabled) {
+            $checkbox.prop('checked', true);
+        }
+    }
+
+    $(document).on('change', '#wctwp_enabled', function () {
+        userManuallyDisabled = !$(this).is(':checked');
+    });
+
     $(document).on('click', '.wctwp-add-tier', function () {
         const $table = $('#wctwp_product_tiers_table');
         const idx = $table.find('tbody tr.wctwp-tier-row').length;
         const lastMax = parseInt($table.find('tbody tr.wctwp-tier-row:last .wctwp-input-max').val(), 10);
         const nextMin = !isNaN(lastMax) ? lastMax + 1 : 10;
         $table.find('tbody').append(createRowHtml('_wctwp_tiers[' + idx + ']', nextMin, '', '', ''));
+        maybeAutoEnable();
         renderLivePreview();
     });
 
@@ -129,6 +143,7 @@
         $tbody.append(createRowHtml('_wctwp_tiers[0]', 1, 999, p1, ''));
         $tbody.append(createRowHtml('_wctwp_tiers[1]', 1000, 9999, p2, ''));
         $tbody.append(createRowHtml('_wctwp_tiers[2]', 10000, '', p3, ''));
+        maybeAutoEnable();
         renderLivePreview();
     });
 
@@ -159,6 +174,12 @@
     $(document).on('change', '.wctwp-var-override-toggle', function () {
         const $panel = $(this).closest('.wctwp-variation-box').find('.wctwp-var-override-panel');
         $panel.toggle($(this).is(':checked'));
+    });
+
+    $(document).on('input change', '#wctwp_product_tiers_table .wctwp-input-value', function () {
+        if (String($(this).val() || '').trim() !== '') {
+            maybeAutoEnable();
+        }
     });
 
     $(document).on('input change', '#wctwp_product_tiers_table input, #wctwp_unit_label, #wctwp_pricing_mode', renderLivePreview);
