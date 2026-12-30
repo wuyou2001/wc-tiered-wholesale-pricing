@@ -214,3 +214,96 @@ msgstr ""
 
 msgid "pcs"
 msgstr ""
+
+msgid "Bulk Variation Matrix"
+msgstr ""
+
+msgid "Popup Drawer / Modal Button under Tier Bar (Recommended)"
+msgstr ""
+
+msgid "Inline Matrix directly on product page"
+msgstr ""
+
+msgid "Off (Tier Bar Only)"
+msgstr ""
+
+msgid "Allows buyers to select quantities across multiple colors/sizes in one batch on variable products."
+msgstr ""
+
+msgid "Inline Matrix"
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "Popup Modal Button"
+msgstr ""
+
+msgid "Popup Modal Button under Tier Bar"
+msgstr ""
+
+msgid "Inline Matrix directly on page"
+msgstr ""
+
+msgid "Select Options & Quantities"
+msgstr ""
+
+msgid "Select Variations & Bulk Add"
+msgstr ""
+
+msgid "Selected:"
+msgstr ""
+
+msgid "Total:"
+msgstr ""
+
+msgid "Add Selected to Cart"
+msgstr ""
+
+msgid "Adding..."
+msgstr ""
+
+msgid "Added %d item(s) to cart."
+msgstr ""
+
+msgid "View Cart"
+msgstr ""
+
+msgid "Please enter a quantity for at least one option."
+msgstr ""
+
+msgid "Add %d more to meet MOQ"
+msgstr ""
+
+msgid "Out of stock"
+msgstr ""
+
+msgid "Options"
+msgstr ""
+
+msgid "Request failed. Please try again."
+msgstr ""
+
+msgid "Security check failed. Please refresh the page."
+msgstr ""
+
+msgid "Shopping cart is unavailable."
+msgstr ""
+
+msgid "Invalid request payload."
+msgstr ""
+
+msgid "Variable product not found."
+msgstr ""
+
+msgid "\"%s\" is currently out of stock."
+msgstr ""
+
+msgid "Insufficient stock for \"%s\"."
+msgstr ""
+
+msgid "Please select at least one variation with quantity > 0."
+msgstr ""
+
+msgid "Unable to add selected items to cart."
+msgstr ""

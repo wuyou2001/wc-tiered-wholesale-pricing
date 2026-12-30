@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WcTieredWholesalePricing\Support;
 
+use WcTieredWholesalePricing\Domain\MatrixDisplayMode;
 use WcTieredWholesalePricing\Domain\PricingMode;
 use WcTieredWholesalePricing\Domain\TierCollection;
 use WcTieredWholesalePricing\Domain\VariableCalcMode;
@@ -18,6 +19,7 @@ final class ProductTierProvider
     public const META_ENABLED = '_wctwp_enabled';
     public const META_PRICING_MODE = '_wctwp_pricing_mode';
     public const META_CALC_MODE = '_wctwp_calc_mode';
+    public const META_MATRIX_MODE = '_wctwp_matrix_mode';
     public const META_UNIT_LABEL = '_wctwp_unit_label';
     public const META_TIERS_JSON = '_wctwp_tiers';
     public const META_VAR_OVERRIDE = '_wctwp_var_override';
@@ -96,6 +98,29 @@ final class ProductTierProvider
 
         if ($productMode === VariableCalcMode::INHERIT) {
             return $this->settings->getVariableCalcMode();
+        }
+
+        return $productMode;
+    }
+
+    /**
+     * Resolves the effective multi-variation matrix display mode for a variable product.
+     */
+    public function getMatrixDisplayMode(\WC_Product $product): MatrixDisplayMode
+    {
+        $target = $product;
+        if ($product->is_type('variation')) {
+            $parent = wc_get_product($product->get_parent_id());
+            if ($parent instanceof \WC_Product) {
+                $target = $parent;
+            }
+        }
+
+        $raw = (string) $target->get_meta(self::META_MATRIX_MODE, true);
+        $productMode = MatrixDisplayMode::fromProductString($raw);
+
+        if ($productMode === MatrixDisplayMode::INHERIT) {
+            return $this->settings->getMatrixDisplayMode();
         }
 
         return $productMode;

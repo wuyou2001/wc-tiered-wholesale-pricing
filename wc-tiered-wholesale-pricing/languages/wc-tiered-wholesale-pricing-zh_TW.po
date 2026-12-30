@@ -215,3 +215,96 @@ msgstr "「%1$s」最低起批量為 %2$d %3$s。"
 
 msgid "pcs"
 msgstr "件"
+
+msgid "Bulk Variation Matrix"
+msgstr "多規格批次選購矩陣"
+
+msgid "Popup Drawer / Modal Button under Tier Bar (Recommended)"
+msgstr "階梯欄下方顯示「選擇屬性與數量」彈窗按鈕（推薦）"
+
+msgid "Inline Matrix directly on product page"
+msgstr "直接在商品頁內嵌顯示多規格數量矩陣"
+
+msgid "Off (Tier Bar Only)"
+msgstr "關閉（僅顯示階梯價格欄）"
+
+msgid "Allows buyers to select quantities across multiple colors/sizes in one batch on variable products."
+msgstr "允許買家於可變商品依顏色/款式、尺碼批次輸入多規格數量並一次加入購物車。"
+
+msgid "Inline Matrix"
+msgstr "內嵌矩陣"
+
+msgid "Off"
+msgstr "關閉"
+
+msgid "Popup Modal Button"
+msgstr "彈窗按鈕"
+
+msgid "Popup Modal Button under Tier Bar"
+msgstr "階梯欄下方顯示彈窗按鈕"
+
+msgid "Inline Matrix directly on page"
+msgstr "直接在頁面內嵌顯示矩陣"
+
+msgid "Select Options & Quantities"
+msgstr "選擇屬性與數量"
+
+msgid "Select Variations & Bulk Add"
+msgstr "選擇屬性與數量"
+
+msgid "Selected:"
+msgstr "已選："
+
+msgid "Total:"
+msgstr "合計："
+
+msgid "Add Selected to Cart"
+msgstr "批次加入購物車"
+
+msgid "Adding..."
+msgstr "正在加入..."
+
+msgid "Added %d item(s) to cart."
+msgstr "已成功加入 %d 件商品至購物車。"
+
+msgid "View Cart"
+msgstr "查看購物車"
+
+msgid "Please enter a quantity for at least one option."
+msgstr "請至少選擇一個規格並輸入大於 0 的數量。"
+
+msgid "Add %d more to meet MOQ"
+msgstr "尚差 %d 件達到起批量"
+
+msgid "Out of stock"
+msgstr "缺貨"
+
+msgid "Options"
+msgstr "規格選項"
+
+msgid "Request failed. Please try again."
+msgstr "請求失敗，請稍後重試。"
+
+msgid "Security check failed. Please refresh the page."
+msgstr "安全驗證未通過，請重新整理頁面後再試。"
+
+msgid "Shopping cart is unavailable."
+msgstr "購物車目前無法使用。"
+
+msgid "Invalid request payload."
+msgstr "無效的請求參數。"
+
+msgid "Variable product not found."
+msgstr "找不到對應的可變商品。"
+
+msgid "\"%s\" is currently out of stock."
+msgstr "「%s」目前缺貨。"
+
+msgid "Insufficient stock for \"%s\"."
+msgstr "「%s」庫存不足。"
+
+msgid "Please select at least one variation with quantity > 0."
+msgstr "請至少選擇一個規格且數量大於 0。"
+
+msgid "Unable to add selected items to cart."
+msgstr "無法將所選規格加入購物車。"

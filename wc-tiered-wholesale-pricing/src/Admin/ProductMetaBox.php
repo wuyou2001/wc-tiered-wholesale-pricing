@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WcTieredWholesalePricing\Admin;
 
+use WcTieredWholesalePricing\Domain\MatrixDisplayMode;
 use WcTieredWholesalePricing\Domain\PricingMode;
 use WcTieredWholesalePricing\Domain\TierCollection;
 use WcTieredWholesalePricing\Domain\VariableCalcMode;
@@ -111,11 +112,17 @@ final class ProductMetaBox
         $enabled = (string) $product->get_meta(ProductTierProvider::META_ENABLED, true) === 'yes';
         $pricingMode = PricingMode::fromString((string) $product->get_meta(ProductTierProvider::META_PRICING_MODE, true));
         $calcMode = VariableCalcMode::fromProductString((string) $product->get_meta(ProductTierProvider::META_CALC_MODE, true));
+        $matrixMode = MatrixDisplayMode::fromProductString((string) $product->get_meta(ProductTierProvider::META_MATRIX_MODE, true));
         $unitLabel = (string) $product->get_meta(ProductTierProvider::META_UNIT_LABEL, true);
         $tiers = TierCollection::fromJson((string) $product->get_meta(ProductTierProvider::META_TIERS_JSON, true), $pricingMode);
         $globalCalcLabel = $this->settings->getVariableCalcMode() === VariableCalcMode::COMBINED
             ? __('Mix & Match (Combine Variations)', LocaleHelper::TEXT_DOMAIN)
             : __('Per Variation (Independent SKU)', LocaleHelper::TEXT_DOMAIN);
+        $globalMatrixLabel = match ($this->settings->getMatrixDisplayMode()) {
+            MatrixDisplayMode::INLINE => __('Inline Matrix', LocaleHelper::TEXT_DOMAIN),
+            MatrixDisplayMode::OFF => __('Off', LocaleHelper::TEXT_DOMAIN),
+            default => __('Popup Modal Button', LocaleHelper::TEXT_DOMAIN),
+        };
         ?>
         <div id="wctwp_tiered_pricing_panel" class="panel woocommerce_options_panel wctwp-panel">
             <?php wp_nonce_field(self::NONCE_ACTION, self::NONCE_NAME); ?>
@@ -157,6 +164,31 @@ final class ProductMetaBox
                         </option>
                         <option value="<?php echo esc_attr(VariableCalcMode::PER_VARIATION->value); ?>" <?php selected($calcMode->value, VariableCalcMode::PER_VARIATION->value); ?>>
                             <?php echo esc_html__('Per Variation (Independent SKU quantity)', LocaleHelper::TEXT_DOMAIN); ?>
+                        </option>
+                    </select>
+                </p>
+
+                <p class="form-field show_if_variable">
+                    <label for="wctwp_matrix_mode"><?php echo esc_html__('Bulk Variation Matrix', LocaleHelper::TEXT_DOMAIN); ?></label>
+                    <select id="wctwp_matrix_mode" name="_wctwp_matrix_mode" class="select short">
+                        <option value="<?php echo esc_attr(MatrixDisplayMode::INHERIT->value); ?>" <?php selected($matrixMode->value, MatrixDisplayMode::INHERIT->value); ?>>
+                            <?php
+                            echo esc_html(
+                                sprintf(
+                                    __('Follow Global (%s)', LocaleHelper::TEXT_DOMAIN),
+                                    $globalMatrixLabel,
+                                ),
+                            );
+                            ?>
+                        </option>
+                        <option value="<?php echo esc_attr(MatrixDisplayMode::MODAL->value); ?>" <?php selected($matrixMode->value, MatrixDisplayMode::MODAL->value); ?>>
+                            <?php echo esc_html__('Popup Modal Button under Tier Bar', LocaleHelper::TEXT_DOMAIN); ?>
+                        </option>
+                        <option value="<?php echo esc_attr(MatrixDisplayMode::INLINE->value); ?>" <?php selected($matrixMode->value, MatrixDisplayMode::INLINE->value); ?>>
+                            <?php echo esc_html__('Inline Matrix directly on page', LocaleHelper::TEXT_DOMAIN); ?>
+                        </option>
+                        <option value="<?php echo esc_attr(MatrixDisplayMode::OFF->value); ?>" <?php selected($matrixMode->value, MatrixDisplayMode::OFF->value); ?>>
+                            <?php echo esc_html__('Off (Tier Bar Only)', LocaleHelper::TEXT_DOMAIN); ?>
                         </option>
                     </select>
                 </p>
@@ -321,6 +353,9 @@ final class ProductMetaBox
         $calcMode = isset($_POST['_wctwp_calc_mode'])
             ? VariableCalcMode::fromProductString(sanitize_key(wp_unslash((string) $_POST['_wctwp_calc_mode'])))
             : VariableCalcMode::INHERIT;
+        $matrixMode = isset($_POST['_wctwp_matrix_mode'])
+            ? MatrixDisplayMode::fromProductString(sanitize_key(wp_unslash((string) $_POST['_wctwp_matrix_mode'])))
+            : MatrixDisplayMode::INHERIT;
         $unitLabel = isset($_POST['_wctwp_unit_label'])
             ? sanitize_text_field(wp_unslash((string) $_POST['_wctwp_unit_label']))
             : '';
@@ -334,6 +369,7 @@ final class ProductMetaBox
         $product->update_meta_data(ProductTierProvider::META_ENABLED, $enabled);
         $product->update_meta_data(ProductTierProvider::META_PRICING_MODE, $pricingMode->value);
         $product->update_meta_data(ProductTierProvider::META_CALC_MODE, $calcMode->value);
+        $product->update_meta_data(ProductTierProvider::META_MATRIX_MODE, $matrixMode->value);
         $product->update_meta_data(ProductTierProvider::META_UNIT_LABEL, $unitLabel);
         $product->update_meta_data(ProductTierProvider::META_TIERS_JSON, $collection->toJson());
         $product->save_meta_data();

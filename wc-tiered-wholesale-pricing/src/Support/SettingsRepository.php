@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WcTieredWholesalePricing\Support;
 
 use WcTieredWholesalePricing\Domain\ArchiveDisplayMode;
+use WcTieredWholesalePricing\Domain\MatrixDisplayMode;
 use WcTieredWholesalePricing\Domain\VariableCalcMode;
 
 defined('ABSPATH') || exit;
@@ -55,6 +56,7 @@ final class SettingsRepository
             'enforce_moq' => true,
             'archive_display_mode' => ArchiveDisplayMode::RANGE->value,
             'display_position' => self::POS_AFTER_PRICE,
+            'matrix_display_mode' => MatrixDisplayMode::MODAL->value,
             'accent_color' => '#FF5000',
             'strip_trailing_zeros' => true,
             'show_subtotal_hint' => true,
@@ -125,6 +127,13 @@ final class SettingsRepository
         return $custom !== '' ? $custom : LocaleHelper::getDefaultUnitLabel();
     }
 
+    public function getMatrixDisplayMode(): MatrixDisplayMode
+    {
+        $raw = (string) ($this->all()['matrix_display_mode'] ?? MatrixDisplayMode::MODAL->value);
+
+        return MatrixDisplayMode::fromGlobalString($raw);
+    }
+
     /**
      * Sanitizes and persists submitted settings array.
      *
@@ -149,6 +158,7 @@ final class SettingsRepository
         $calcRaw = isset($input['variable_calc_mode']) ? sanitize_key((string) $input['variable_calc_mode']) : VariableCalcMode::COMBINED->value;
         $archiveRaw = isset($input['archive_display_mode']) ? sanitize_key((string) $input['archive_display_mode']) : ArchiveDisplayMode::RANGE->value;
         $posRaw = isset($input['display_position']) ? sanitize_key((string) $input['display_position']) : self::POS_AFTER_PRICE;
+        $matrixRaw = isset($input['matrix_display_mode']) ? sanitize_key((string) $input['matrix_display_mode']) : MatrixDisplayMode::MODAL->value;
 
         $allowedPositions = [
             self::POS_AFTER_PRICE,
@@ -164,6 +174,7 @@ final class SettingsRepository
             'enforce_moq' => !empty($input['enforce_moq']),
             'archive_display_mode' => ArchiveDisplayMode::fromString($archiveRaw)->value,
             'display_position' => in_array($posRaw, $allowedPositions, true) ? $posRaw : self::POS_AFTER_PRICE,
+            'matrix_display_mode' => MatrixDisplayMode::fromGlobalString($matrixRaw)->value,
             'accent_color' => is_string($accent) && $accent !== '' ? $accent : '#FF5000',
             'strip_trailing_zeros' => !empty($input['strip_trailing_zeros']),
             'show_subtotal_hint' => !empty($input['show_subtotal_hint']),

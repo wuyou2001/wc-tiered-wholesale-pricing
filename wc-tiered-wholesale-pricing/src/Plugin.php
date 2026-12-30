@@ -8,6 +8,8 @@ use WcTieredWholesalePricing\Admin\ProductMetaBox;
 use WcTieredWholesalePricing\Admin\SettingsPage;
 use WcTieredWholesalePricing\Domain\CartQuantityResolver;
 use WcTieredWholesalePricing\Frontend\ArchivePriceRenderer;
+use WcTieredWholesalePricing\Frontend\BatchAddToCartEndpoint;
+use WcTieredWholesalePricing\Frontend\BulkMatrixDataBuilder;
 use WcTieredWholesalePricing\Frontend\CartPricingService;
 use WcTieredWholesalePricing\Frontend\TierBarRenderer;
 use WcTieredWholesalePricing\Support\LocaleHelper;
@@ -37,6 +39,8 @@ final class Plugin
         $provider = new ProductTierProvider($settings);
         $formatter = new PriceFormatter($settings);
         $quantityResolver = new CartQuantityResolver();
+        $matrixBuilder = new BulkMatrixDataBuilder($provider, $formatter, $settings);
+        $cartService = new CartPricingService($provider, $quantityResolver, $settings);
 
         if (is_admin()) {
             (new SettingsPage($settings, $this->pluginUrl, $this->version))->register();
@@ -44,9 +48,10 @@ final class Plugin
             add_filter('plugin_action_links_' . plugin_basename($this->pluginFile), [$this, 'addPluginActionLinks']);
         }
 
-        (new TierBarRenderer($provider, $formatter, $settings, $this->pluginUrl, $this->version))->register();
+        (new TierBarRenderer($provider, $formatter, $settings, $matrixBuilder, $this->pluginUrl, $this->version))->register();
         (new ArchivePriceRenderer($provider, $formatter, $settings))->register();
-        (new CartPricingService($provider, $quantityResolver, $settings))->register();
+        $cartService->register();
+        (new BatchAddToCartEndpoint($provider, $settings, $cartService))->register();
     }
 
     public function loadTextDomain(): void

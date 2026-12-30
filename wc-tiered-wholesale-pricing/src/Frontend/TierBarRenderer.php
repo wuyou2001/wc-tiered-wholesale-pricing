@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WcTieredWholesalePricing\Frontend;
 
+use WcTieredWholesalePricing\Domain\MatrixDisplayMode;
 use WcTieredWholesalePricing\Domain\TierCollection;
 use WcTieredWholesalePricing\Domain\VariableCalcMode;
 use WcTieredWholesalePricing\Support\LocaleHelper;
@@ -28,6 +29,7 @@ final class TierBarRenderer
         private readonly ProductTierProvider $provider,
         private readonly PriceFormatter $formatter,
         private readonly SettingsRepository $settings,
+        private readonly BulkMatrixDataBuilder $matrixBuilder,
         private readonly string $pluginUrl,
         private readonly string $version,
     ) {
@@ -37,6 +39,7 @@ final class TierBarRenderer
     {
         add_action('wp_enqueue_scripts', [$this, 'registerAssets']);
         add_shortcode('wc_tiered_pricing', [$this, 'renderShortcode']);
+        add_shortcode('wc_tiered_bulk_matrix', [$this, 'renderMatrixShortcode']);
 
         $position = $this->settings->getDisplayPosition();
         match ($position) {
@@ -168,6 +171,53 @@ final class TierBarRenderer
     }
 
     /**
+     * Standalone shortcode [wc_tiered_bulk_matrix] to embed the multi-variation matrix anywhere.
+     *
+     * @param array<string, mixed> $atts
+     */
+    public function renderMatrixShortcode(array $atts = []): string
+    {
+        $parsed = shortcode_atts(['id' => 0], $atts, 'wc_tiered_bulk_matrix');
+        $productId = (int) $parsed['id'];
+
+        $product = $productId > 0 ? wc_get_product($productId) : ($GLOBALS['product'] ?? null);
+        if (!$product instanceof \WC_Product_Variable) {
+            return '';
+        }
+
+        $tiers = $this->provider->getTiersForProduct($product);
+        if ($tiers->isEmpty()) {
+            return '';
+        }
+
+        $matrixPayload = $this->matrixBuilder->buildForVariableProduct($product, $tiers);
+        if ($matrixPayload === null) {
+            return '';
+        }
+
+        $this->enqueueAssets();
+
+        $payload = $this->buildPayload($product, $tiers, $product->get_id());
+        $configJson = wp_json_encode($payload, JSON_UNESCAPED_UNICODE) ?: '{}';
+        $matrixJson = wp_json_encode($matrixPayload, JSON_UNESCAPED_UNICODE) ?: '{}';
+        $accentColor = $this->settings->getAccentColor();
+
+        ob_start();
+        ?>
+        <div class="wctwp-tier-bar wctwp-tier-bar--matrix-only"
+             style="--wctwp-accent: <?php echo esc_attr($accentColor); ?>;"
+             data-wctwp-config="<?php echo esc_attr($configJson); ?>"
+             data-wctwp-matrix="<?php echo esc_attr($matrixJson); ?>"
+             data-wctwp-matrix-mode="inline">
+            <div class="wctwp-matrix-inline-mount"></div>
+        </div>
+        <?php
+        $html = ob_get_clean();
+
+        return is_string($html) ? $html : '';
+    }
+
+    /**
      * Attaches variation-specific tier payload for dynamic switching on variation selection.
      *
      * @param array<string, mixed> $variationData
@@ -244,11 +294,25 @@ final class TierBarRenderer
             $configJson = '{}';
         }
 
+        $matrixMode = MatrixDisplayMode::OFF;
+        $matrixPayload = null;
+        if ($product instanceof \WC_Product_Variable) {
+            $matrixMode = $this->provider->getMatrixDisplayMode($product);
+            if ($matrixMode !== MatrixDisplayMode::OFF) {
+                $matrixPayload = $this->matrixBuilder->buildForVariableProduct($product, $tiers);
+            }
+        }
+        $matrixJson = $matrixPayload !== null ? (wp_json_encode($matrixPayload, JSON_UNESCAPED_UNICODE) ?: '') : '';
+
         ob_start();
         ?>
         <div class="wctwp-tier-bar"
              style="--wctwp-accent: <?php echo esc_attr($accentColor); ?>;"
-             data-wctwp-config="<?php echo esc_attr($configJson); ?>">
+             data-wctwp-config="<?php echo esc_attr($configJson); ?>"
+             <?php if ($matrixJson !== '') : ?>
+             data-wctwp-matrix="<?php echo esc_attr($matrixJson); ?>"
+             data-wctwp-matrix-mode="<?php echo esc_attr($matrixMode->value); ?>"
+             <?php endif; ?>>
             <div class="wctwp-tiers-grid" role="list">
                 <?php foreach ($tiersList as $idx => $tier) : ?>
                     <?php $isActive = $idx === $activeIndex; ?>
@@ -266,6 +330,16 @@ final class TierBarRenderer
             </div>
             <?php if ($payload['showSubtotalHint']) : ?>
                 <div class="wctwp-live-hint" aria-live="polite"></div>
+            <?php endif; ?>
+            <?php if ($matrixPayload !== null && $matrixMode === MatrixDisplayMode::MODAL) : ?>
+                <div class="wctwp-matrix-actions">
+                    <button type="button" class="wctwp-matrix-trigger-btn">
+                        <span class="wctwp-matrix-trigger-icon" aria-hidden="true">⊞</span>
+                        <span><?php echo esc_html($matrixPayload['i18n']['triggerBtn']); ?></span>
+                    </button>
+                </div>
+            <?php elseif ($matrixPayload !== null && $matrixMode === MatrixDisplayMode::INLINE) : ?>
+                <div class="wctwp-matrix-inline-mount"></div>
             <?php endif; ?>
         </div>
         <?php

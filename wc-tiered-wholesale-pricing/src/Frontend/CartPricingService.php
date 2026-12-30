@@ -23,11 +23,26 @@ final class CartPricingService
     /** @var array<string, array{tier: TierRule, basePrice: float, unitPrice: float, unitLabel: string}> */
     private array $appliedMeta = [];
 
+    /** @var array<int, int> */
+    private array $pendingBatchTotals = [];
+
     public function __construct(
         private readonly ProductTierProvider $provider,
         private readonly CartQuantityResolver $quantityResolver,
         private readonly \WcTieredWholesalePricing\Support\SettingsRepository $settings,
     ) {
+    }
+
+    public function setPendingBatchTotal(int $productId, int $totalBatchQty): void
+    {
+        if ($totalBatchQty > 0) {
+            $this->pendingBatchTotals[$productId] = $totalBatchQty;
+        }
+    }
+
+    public function clearPendingBatchTotal(int $productId): void
+    {
+        unset($this->pendingBatchTotals[$productId]);
     }
 
     public function register(): void
@@ -170,8 +185,11 @@ final class CartPricingService
 
         $calcMode = $this->provider->getVariableCalcMode($product);
         $existingQty = $this->getExistingCartQuantity($productId, $variationId, $calcMode);
+        $effectiveAddQty = $calcMode === \WcTieredWholesalePricing\Domain\VariableCalcMode::COMBINED
+            ? max($quantity, $this->pendingBatchTotals[$productId] ?? 0)
+            : $quantity;
 
-        if (($existingQty + $quantity) < $moq) {
+        if (($existingQty + $effectiveAddQty) < $moq) {
             $unitLabel = $this->provider->getUnitLabel($product);
             wc_add_notice(
                 sprintf(

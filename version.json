@@ -1,15 +1,15 @@
 {
-  "version": "1.0.1",
-  "tag_name": "v1.0.1",
-  "name": "Release v1.0.1",
-  "body": "增加自定义主题挂载兜底兼容与后台填表自动勾选启用",
-  "published_at": "2026-12-30T06:26:57Z",
-  "download_url": "https://github.com/wuyou2001/wc-tiered-wholesale-pricing/releases/download/v1.0.1/wc-tiered-wholesale-pricing.zip",
-  "zipball_url": "https://raw.githubusercontent.com/wuyou2001/wc-tiered-wholesale-pricing/v1.0.1/wc-tiered-wholesale-pricing.zip",
+  "version": "1.1.0",
+  "tag_name": "v1.1.0",
+  "name": "Release v1.1.0",
+  "body": "新增多规格批量选款下单矩阵（选择属性与数量弹窗/内嵌模式及AJAX批量加购）",
+  "published_at": "2026-12-30T07:57:51Z",
+  "download_url": "https://github.com/wuyou2001/wc-tiered-wholesale-pricing/releases/download/v1.1.0/wc-tiered-wholesale-pricing.zip",
+  "zipball_url": "https://raw.githubusercontent.com/wuyou2001/wc-tiered-wholesale-pricing/v1.1.0/wc-tiered-wholesale-pricing.zip",
   "assets": [
     {
       "name": "wc-tiered-wholesale-pricing.zip",
-      "browser_download_url": "https://github.com/wuyou2001/wc-tiered-wholesale-pricing/releases/download/v1.0.1/wc-tiered-wholesale-pricing.zip"
+      "browser_download_url": "https://github.com/wuyou2001/wc-tiered-wholesale-pricing/releases/download/v1.1.0/wc-tiered-wholesale-pricing.zip"
     }
   ]
 }

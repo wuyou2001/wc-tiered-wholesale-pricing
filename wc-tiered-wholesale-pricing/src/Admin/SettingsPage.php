@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WcTieredWholesalePricing\Admin;
 
 use WcTieredWholesalePricing\Domain\ArchiveDisplayMode;
+use WcTieredWholesalePricing\Domain\MatrixDisplayMode;
 use WcTieredWholesalePricing\Domain\VariableCalcMode;
 use WcTieredWholesalePricing\Support\LocaleHelper;
 use WcTieredWholesalePricing\Support\SettingsRepository;
@@ -175,6 +176,27 @@ final class SettingsPage
                                         <?php echo esc_html__('Shortcode Only ([wc_tiered_pricing])', LocaleHelper::TEXT_DOMAIN); ?>
                                     </option>
                                 </select>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th scope="row">
+                                <label for="wctwp_matrix_display_mode"><?php echo esc_html__('Bulk Variation Matrix', LocaleHelper::TEXT_DOMAIN); ?></label>
+                            </th>
+                            <td>
+                                <select id="wctwp_matrix_display_mode" name="<?php echo esc_attr(SettingsRepository::OPTION_KEY . '[matrix_display_mode]'); ?>">
+                                    <option value="<?php echo esc_attr(MatrixDisplayMode::MODAL->value); ?>" <?php selected((string) ($options['matrix_display_mode'] ?? MatrixDisplayMode::MODAL->value), MatrixDisplayMode::MODAL->value); ?>>
+                                        <?php echo esc_html__('Popup Drawer / Modal Button under Tier Bar (Recommended)', LocaleHelper::TEXT_DOMAIN); ?>
+                                    </option>
+                                    <option value="<?php echo esc_attr(MatrixDisplayMode::INLINE->value); ?>" <?php selected((string) ($options['matrix_display_mode'] ?? MatrixDisplayMode::MODAL->value), MatrixDisplayMode::INLINE->value); ?>>
+                                        <?php echo esc_html__('Inline Matrix directly on product page', LocaleHelper::TEXT_DOMAIN); ?>
+                                    </option>
+                                    <option value="<?php echo esc_attr(MatrixDisplayMode::OFF->value); ?>" <?php selected((string) ($options['matrix_display_mode'] ?? MatrixDisplayMode::MODAL->value), MatrixDisplayMode::OFF->value); ?>>
+                                        <?php echo esc_html__('Off (Tier Bar Only)', LocaleHelper::TEXT_DOMAIN); ?>
+                                    </option>
+                                </select>
+                                <p class="description">
+                                    <?php echo esc_html__('Allows buyers to select quantities across multiple colors/sizes in one batch on variable products.', LocaleHelper::TEXT_DOMAIN); ?>
+                                </p>
                             </td>
                         </tr>
                         <tr>
